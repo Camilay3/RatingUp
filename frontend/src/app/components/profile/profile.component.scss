@@ -147,6 +147,13 @@ section {
 	animation: dropCard 2s cubic-bezier(0.15, 0.85, 0.25, 1) forwards;
 }
 
+.achievements-wrapper {
+  width: 100%;
+  max-width: 900px;   // ajuste para combinar com a largura do seu cartão
+  margin: 24px auto 0;
+  padding: 0 16px;
+}
+
 @keyframes dropCard {
 	0% { transform: translateY(-120vh) rotate(-82deg); }
 	60% { transform: translateY(0px) rotate(8deg); }

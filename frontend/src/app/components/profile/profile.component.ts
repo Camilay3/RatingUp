@@ -7,11 +7,12 @@ import { Router, RouterLink } from '@angular/router';
 import { ChangePasswordComponent } from '../modais/change-password/change-password.component';
 import { AvatarSelectorComponent } from '../modais/avatar-selector/avatar-selector.component';
 import { environment } from '../../../environments/environment';
+import { Achievements } from '../achievements/achievements';
 
 @Component({
 	selector: 'app-profile',
 	templateUrl: './profile.component.html',
-	imports: [ MatDialogModule, RouterLink ],
+	imports: [ MatDialogModule, RouterLink, Achievements ],
 	styleUrls: ['./profile.component.scss']
 })
 export class ProfileComponent implements OnInit {
