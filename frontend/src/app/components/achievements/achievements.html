@@ -21,18 +21,30 @@
       @for (item of items(); track item.id) {
         <article class="card" [class.card--locked]="!item.completed">
           <div class="card__icon">
-            @if (item.iconUrl) {
-              <img [src]="item.iconUrl" [alt]="item.name" />
-            } @else {
-              <span>{{ item.completed ? '🏆' : '🔒' }}</span>
-            }
+            <span>{{ item.completed ? '🏆' : '🔒' }}</span>
           </div>
+
           <div class="card__body">
-            <h3>{{ item.name }}</h3>
+            <h3>{{ item.title }}</h3>
             <p>{{ item.description }}</p>
-            @if (item.completed && item.unlockedAt) {
-              <small>Desbloqueada em {{ item.unlockedAt | date: 'dd/MM/yyyy' }}</small>
+
+            @if (item.completed) {
+              @if (item.completedAt) {
+                <small>Desbloqueada em {{ item.completedAt | date: 'dd/MM/yyyy' }}</small>
+              }
+            } @else {
+              <div class="card__progress">
+                <div class="card__progress-fill" [style.width.%]="item.percent"></div>
+              </div>
+              <small>{{ item.currentProgress }} / {{ item.targetValue }}</small>
             }
+
+            <div class="card__rewards">
+              <span class="chip">+{{ item.rewardExperience }} XP</span>
+              @if (item.rewardTitle) {
+                <span class="chip">Título: {{ item.rewardTitle }}</span>
+              }
+            </div>
           </div>
         </article>
       }

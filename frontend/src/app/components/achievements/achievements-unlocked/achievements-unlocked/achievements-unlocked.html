@@ -1,0 +1,21 @@
+@if (notifier.pending().length) {
+  <div class="unlocked">
+    <div class="unlocked__header">
+      <span class="unlocked__trophy">🏆</span>
+      <h2>
+        {{ notifier.pending().length === 1 ? 'Conquista desbloqueada!' : 'Conquistas desbloqueadas!' }}
+      </h2>
+    </div>
+
+    <ul class="unlocked__list">
+      @for (a of notifier.pending(); track a.achievementId) {
+        <li class="unlocked__item">
+          <strong>{{ a.title }}</strong>
+          <p>{{ a.description }}</p>
+        </li>
+      }
+    </ul>
+
+   <button class="unlocked__close" (click)="fechar()">Continuar</button>
+  </div>
+}

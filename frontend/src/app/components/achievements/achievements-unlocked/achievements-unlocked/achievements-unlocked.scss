@@ -1,0 +1,78 @@
+:host {
+  display: block;
+}
+
+.unlocked {
+  max-width: 420px;
+  margin: 16px auto;
+  padding: 20px;
+  border-radius: 16px;
+  background: rgba(128, 128, 128, 0.12);
+  border: 1px solid rgba(245, 197, 66, 0.7);
+  box-shadow: 0 0 24px rgba(245, 197, 66, 0.25);
+  animation: pop-in 0.35s ease-out;
+
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+
+    h2 {
+      margin: 0;
+      font-size: 1.15rem;
+    }
+  }
+
+  &__trophy {
+    font-size: 1.8rem;
+  }
+
+  &__list {
+    list-style: none;
+    margin: 0 0 16px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  &__item {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(245, 197, 66, 0.15);
+
+    strong {
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    p {
+      margin: 0;
+      font-size: 0.85rem;
+      opacity: 0.8;
+    }
+  }
+
+  &__close {
+    width: 100%;
+    padding: 10px;
+    border: 0;
+    border-radius: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    background: #f59e0b;
+    color: #1a1a1a;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

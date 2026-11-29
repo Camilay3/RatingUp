@@ -1,5 +1,5 @@
 import { AuthService } from './../../services/user/auth.service';
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 import { BookService } from '../../services/book/book.service';
@@ -7,19 +7,25 @@ import { ISubtopicoContent } from '../../interfaces/book/IBook';
 import { ChessBoard } from '../chess-board/chess-board';
 import { Quiz } from '../quiz/quiz';
 import { MatIconModule } from '@angular/material/icon';
+import { AchievementNotifierService } from '../../services/achievements/achievements-notifier.service';
+import { AchievementsUnlocked } from '../achievements/achievements-unlocked/achievements-unlocked/achievements-unlocked';
 
 @Component({
   selector: 'app-subtopico',
   templateUrl: './subtopico.component.html',
   styleUrls: ['./subtopico.component.scss'],
-  imports: [RouterLink, ChessBoard, Quiz, MatIconModule]
+  imports: [RouterLink, ChessBoard, Quiz, MatIconModule, AchievementsUnlocked]
 })
 export class SubtopicoComponent implements OnInit {
+	private readonly notifier = inject(AchievementNotifierService);
+
 	subtopicId: number;
 	subtopicoContent: ISubtopicoContent | null = null;
 	fenDoBackend = 'start';
 	tipoFase: 'BOARD' | 'MULTIPLE_CHOICE' | null = null;
 	praticaConcluida = false;
+	concluindo = false;
+	mostrarConquistas = false;
 
 	constructor(
 		private readonly router: Router,
@@ -32,6 +38,9 @@ export class SubtopicoComponent implements OnInit {
 	}
 
 	ngOnInit() {
+		this.notifier.clear();
+		this.notifier.init(); // foto das conquistas antes de concluir
+
 		if(!this.subtopicId) this.router.navigate(['']);
 
 		this.bookService.getSubtopicContent(this.subtopicId).subscribe({
@@ -48,22 +57,39 @@ export class SubtopicoComponent implements OnInit {
 		})
 
 		this.bookService.getSubtopicType(this.subtopicId).subscribe({
-            next: (response) => {
-                this.tipoFase = response.type;
-                this.cdr.detectChanges();
-            },
-            error: (e) => this.snackBar.open(e.error.message, 'Fechar', { duration: 3000 })
-            });
-	    }
+			next: (response) => {
+				this.tipoFase = response.type;
+				this.cdr.detectChanges();
+			},
+			error: (e) => this.snackBar.open(e.error.message, 'Fechar', { duration: 3000 })
+		});
+	}
 
 	concluirSubtopico() {
+		if (this.concluindo) return;
+		this.concluindo = true;
+
 		this.authService.atualizarProgresso(this.subtopicoContent?.chapterId!, this.subtopicoContent?.displayOrder!).subscribe({
-			next: () => {
-				this.router.navigate(['/'], {
-					state: { executarAnimacao: true }
-				});
+			next: async () => {
+				const novas = await this.notifier.checkNewUnlocks();
+
+				if (novas > 0) {
+					this.mostrarConquistas = true;
+					this.cdr.detectChanges();
+				} else {
+					this.irParaLivro();
+				}
 			},
-			error: (e) => this.snackBar.open(e.error.message, 'Fechar', { duration: 3000 }),
+			error: (e) => {
+				this.concluindo = false;
+				this.snackBar.open(e.error.message, 'Fechar', { duration: 3000 });
+			},
+		});
+	}
+
+	irParaLivro() {
+		this.router.navigate(['/'], {
+			state: { executarAnimacao: true }
 		});
 	}
 }

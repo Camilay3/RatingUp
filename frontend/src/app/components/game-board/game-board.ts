@@ -22,6 +22,8 @@ import { AuthService } from '../../services/user/auth.service';
 import { PromotionSelectorComponent } from '../modais/promotion-selector/promotion-selector.component';
 import { PlayerInfoComponent } from '../player-info/player-info.component';
 import { TimeControlBadgeComponent } from '../time-control-badge/time-control-badge.component';
+import { AchievementNotifierService } from '../../services/achievements/achievements-notifier.service';
+import { AchievementsUnlocked } from '../achievements/achievements-unlocked/achievements-unlocked/achievements-unlocked';
 
 const CLOCK_TICK_MS = 100;
 // se o servidor ainda não considera o tempo esgotado (latência), tenta de novo depois
@@ -30,7 +32,7 @@ const TIMEOUT_RETRY_MS = 1000;
 @Component({
 	selector: 'app-game-board',
 	standalone: true,
-	imports: [MatDialogModule, RouterLink, PlayerInfoComponent, TimeControlBadgeComponent],
+	imports: [MatDialogModule, RouterLink, PlayerInfoComponent, TimeControlBadgeComponent, AchievementsUnlocked],
 	templateUrl: './game-board.html',
 	styleUrl: './game-board.scss',
 })
@@ -67,6 +69,10 @@ export class GameBoard implements OnInit, OnDestroy {
 	result: GameResult | null = null;
 	endReason: GameEndReason | null = null;
 
+	private achievementsChecked = false;
+	private achievementsRetry?: ReturnType<typeof setTimeout>;
+
+
 	private cg: any;
 	private lastMove = 0;
 	private currentFen = '';
@@ -89,6 +95,7 @@ export class GameBoard implements OnInit, OnDestroy {
 		private cdr: ChangeDetectorRef,
 		private destroyRef: DestroyRef,
 		private timeControlService: TimeControlService,
+		private notifier: AchievementNotifierService,
 	) {}
 
 	get isMyTurn(): boolean {
@@ -138,6 +145,9 @@ export class GameBoard implements OnInit, OnDestroy {
 	async ngOnInit() {
 		this.gameId = Number(this.route.snapshot.paramMap.get('id'));
 
+		this.notifier.clear();
+		this.notifier.init(); 
+
 		try {
 			const [state] = await Promise.all([
 				this.gameService.getGame(this.gameId),
@@ -174,6 +184,7 @@ export class GameBoard implements OnInit, OnDestroy {
 
 	ngOnDestroy() {
 		this.stopClock();
+		clearTimeout(this.achievementsRetry);
 		this.socket.disconnect();
 		this.cg?.destroy();
 	}
@@ -309,6 +320,7 @@ export class GameBoard implements OnInit, OnDestroy {
 		this.endReason = e.endReason ?? this.endReason;
 		this.stopClock();
 		this.settleRatings(e);
+		this.checkAchievements();
 	}
 
 	// aplica a variação de rating uma única vez (o estado do servidor, se já pós-jogo, prevalece)
@@ -385,15 +397,19 @@ export class GameBoard implements OnInit, OnDestroy {
 	}
 
 	private async sync() {
-		try {
-			const s = await this.gameService.getGame(this.gameId);
-			if (s.moveNumber < this.lastMove) return;
+	try {
+		const s = await this.gameService.getGame(this.gameId);
+		if (s.moveNumber < this.lastMove) return;
 
-			this.applyState(s);
-			this.refreshBoard(s.fen);
-		} catch {
-		}
+		const wasFinished = this.gameStatus === 'FINISHED';
+		this.applyState(s);
+		this.refreshBoard(s.fen);
+
+		// a partida acabou enquanto o front não estava sabendo
+		if (!wasFinished && s.gameStatus === 'FINISHED') this.checkAchievements();
+	} catch {
 	}
+}
 
 	private applyState(s: IGameState) {
 		this.myColor = s.myColor === 'WHITE' ? 'white' : 'black';
@@ -437,5 +453,15 @@ export class GameBoard implements OnInit, OnDestroy {
 	private resetBoard() {
 		this.cg.cancelPremove();
 		this.refreshBoard(this.currentFen);
+	}
+
+	// consulta as conquistas uma única vez por partida; a segunda chamada cobre o caso
+	// de o servidor terminar de calcular depois de enviar o evento de fim
+	private checkAchievements() {
+		if (this.achievementsChecked) return;
+		this.achievementsChecked = true;
+
+		this.notifier.checkNewUnlocks();
+		this.achievementsRetry = setTimeout(() => this.notifier.checkNewUnlocks(), 2000);
 	}
 }

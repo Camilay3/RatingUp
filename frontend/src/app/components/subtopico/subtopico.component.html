@@ -44,4 +44,10 @@
     </div>
 
 	<button (click)="concluirSubtopico()" [disabled]="!praticaConcluida" >Concluir Subtópico</button>
+
+	@if (mostrarConquistas) {
+	<div class="conquistas-overlay">
+		<app-achievements-unlocked (fechado)="irParaLivro()" />
+	</div>
+	}
 </div>

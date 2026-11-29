@@ -1,22 +1,34 @@
+// troque por um union com os valores reais do enum AchievementCategory
+export type AchievementCategory = string;
+
+/** AchievementResponseDTO: GET /achievement */
 export interface Achievement {
   id: number;
-  name: string;
+  code: string;
+  title: string;
   description: string;
-  iconUrl?: string;
+  category: AchievementCategory;
+  targetValue: number;
+  rewardExperience: number;
+  rewardTitle: string | null;
 }
 
-/** Resposta de GET /achievement/me e /achievement/users/{userId} (UserAchievementResponseDTO) */
+/** UserAchievementResponseDTO: GET /achievement/me e /achievement/users/{id} */
 export interface UserAchievement {
-  id: number;
-  achievement: Achievement;
+  achievementId: number;
+  code: string;
+  title: string;          // ver observação sobre o "Title" abaixo
+  description: string;
+  currentProgress: number;
+  targetValue: number;
   isCompleted: boolean;
-  progress?: number;
-  unlockedAt?: string;
+  completedAt: string | null;
 }
 
-/** Junção das duas listas, usada pelo template do componente */
+/** Junção das duas listas, usada pelo template */
 export interface AchievementView extends Achievement {
   completed: boolean;
-  progress?: number;
-  unlockedAt?: string;
+  currentProgress: number;
+  completedAt: string | null;
+  percent: number;
 }

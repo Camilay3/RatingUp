@@ -44,27 +44,27 @@ export class Achievements {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: ({ all, mine }) => {
-          const byId = new Map(mine.map(ua => [ua.achievement.id, ua]));
+  const byId = new Map(mine.map(ua => [ua.achievementId, ua]));
 
-          const merged = all.map(a => {
-            const ua = byId.get(a.id);
-            return {
-              ...a,
-              completed: ua?.isCompleted ?? false,
-              progress: ua?.progress,
-              unlockedAt: ua?.unlockedAt,
-            } as AchievementView;
-          });
+  const merged: AchievementView[] = all.map(a => {
+    const ua = byId.get(a.id);
+    const current = ua?.currentProgress ?? 0;
+    return {
+      ...a,
+      completed: ua?.isCompleted ?? false,
+      currentProgress: current,
+      completedAt: ua?.completedAt ?? null,
+      percent: a.targetValue
+        ? Math.min(100, Math.round((current / a.targetValue) * 100))
+        : 0,
+    };
+  });
 
-          merged.sort((a, b) => Number(b.completed) - Number(a.completed));
+  merged.sort((a, b) => Number(b.completed) - Number(a.completed));
 
-          this.items.set(merged);
-          this.loading.set(false);
-        },
-        error: () => {
-          this.error.set(true);
-          this.loading.set(false);
-        },
+  this.items.set(merged);
+  this.loading.set(false);
+},
       });
   }
 }
