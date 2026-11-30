@@ -9,6 +9,7 @@ import com.quadcore.Ratingup.repository.UserAchievementRepository;
 import com.quadcore.Ratingup.service.AchievementService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -36,6 +37,7 @@ public class AchievementController {
     }
 
     @GetMapping("/me")
+    @Transactional(readOnly = true)
     public ResponseEntity<List<UserAchievementResponseDTO>> getMyUserAchievement(@AuthenticationPrincipal User user){
         if(user == null){
             return ResponseEntity.status(401).build();
@@ -49,6 +51,7 @@ public class AchievementController {
     }
 
     @GetMapping("/users/{userId}")
+    @Transactional(readOnly = true)
     public ResponseEntity<List<UserAchievementResponseDTO>> getOtherUserAchievement(@PathVariable Long userId, @RequestParam(required = false, defaultValue = "true") boolean onlyCompleted){
         List<UserAchievementResponseDTO> list;
 
