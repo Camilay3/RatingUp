@@ -1,5 +1,5 @@
 import { AuthService } from './../../services/user/auth.service';
-import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 import { BookService } from '../../services/book/book.service';
@@ -17,7 +17,6 @@ import { AchievementsUnlocked } from '../achievements/achievements-unlocked/achi
   imports: [RouterLink, ChessBoard, Quiz, MatIconModule, AchievementsUnlocked]
 })
 export class SubtopicoComponent implements OnInit {
-	private readonly notifier = inject(AchievementNotifierService);
 
 	subtopicId: number;
 	subtopicoContent: ISubtopicoContent | null = null;
@@ -33,6 +32,7 @@ export class SubtopicoComponent implements OnInit {
 		private readonly bookService: BookService,
 		private readonly snackBar : MatSnackBar,
 		private readonly cdr: ChangeDetectorRef,
+		private readonly notifier: AchievementNotifierService,
 	) {
 		this.subtopicId = history.state?.subtopicoId;
 	}

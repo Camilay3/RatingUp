@@ -401,15 +401,15 @@ export class GameBoard implements OnInit, OnDestroy {
 		const s = await this.gameService.getGame(this.gameId);
 		if (s.moveNumber < this.lastMove) return;
 
-		const wasFinished = this.gameStatus === 'FINISHED';
+		const estavaEmAndamento = this.gameStatus === 'IN_PROGRESS';
 		this.applyState(s);
 		this.refreshBoard(s.fen);
 
 		// a partida acabou enquanto o front não estava sabendo
-		if (!wasFinished && s.gameStatus === 'FINISHED') this.checkAchievements();
-	} catch {
+		if (estavaEmAndamento && s.gameStatus === 'FINISHED') this.checkAchievements();
+		} catch {
+		}
 	}
-}
 
 	private applyState(s: IGameState) {
 		this.myColor = s.myColor === 'WHITE' ? 'white' : 'black';
