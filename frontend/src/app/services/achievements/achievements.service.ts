@@ -10,7 +10,7 @@ export class AchievementService {
   private http = inject(HttpClient);
 
   // ajuste para a URL base da sua API (ex.: `${environment.apiUrl}/achievement`)
-  private readonly base = environment.apiUrl;
+  private readonly base = `${environment.apiUrl}/achievement`;
 
   /** Todas as conquistas existentes */
   getAll(): Observable<Achievement[]> {
