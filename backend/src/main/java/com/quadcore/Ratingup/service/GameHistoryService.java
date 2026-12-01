@@ -110,7 +110,7 @@ public class GameHistoryService {
                     rank,
                     row.getUserId(),
                     user != null && user.getNickname() != null ? user.getNickname() : "Jogador",
-                    user != null ? user.getAvatarUrl() : null,
+                    user != null ? user.getAvatarurl() : null,
                     row.getRating(),
                     row.getGamesPlayed(),
                     row.getWins(),

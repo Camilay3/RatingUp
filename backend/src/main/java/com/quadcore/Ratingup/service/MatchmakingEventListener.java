@@ -35,8 +35,8 @@ public class MatchmakingEventListener {
         User blackUser = findUser(blackId);
         String whiteNickname = displayName(whiteUser);
         String blackNickname = displayName(blackUser);
-        String whiteAvatarUrl = whiteUser != null ? whiteUser.getAvatarUrl() : null;
-        String blackAvatarUrl = blackUser != null ? blackUser.getAvatarUrl() : null;
+        String whiteAvatarUrl = whiteUser != null ? whiteUser.getAvatarurl() : null;
+        String blackAvatarUrl = blackUser != null ? blackUser.getAvatarurl() : null;
 
         Long whiteQueueEntryId = event.firstUserId().equals(whiteId)
                 ? event.firstQueueEntryId()

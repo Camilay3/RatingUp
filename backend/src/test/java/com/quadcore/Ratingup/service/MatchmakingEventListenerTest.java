@@ -52,11 +52,11 @@ class MatchmakingEventListenerTest {
         User white = new User();
         white.setId(10L);
         white.setNickname("Capablanca");
-        white.setAvatarUrl("/avatars/capablanca.png");
+        white.setAvatarurl("/avatars/capablanca.png");
         User black = new User();
         black.setId(20L);
         black.setNickname("Alekhine");
-        black.setAvatarUrl("/avatars/alekhine.png");
+        black.setAvatarurl("/avatars/alekhine.png");
 
         when(gameRepository.findById(42L)).thenReturn(Optional.of(game));
         when(userRepository.findById(10L)).thenReturn(Optional.of(white));

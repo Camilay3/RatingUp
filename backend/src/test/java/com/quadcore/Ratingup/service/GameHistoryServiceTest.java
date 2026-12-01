@@ -116,7 +116,7 @@ class GameHistoryServiceTest {
         User player = new User();
         player.setId(5L);
         player.setNickname("Morphy");
-        player.setAvatarUrl("/avatars/morphy.png");
+        player.setAvatarurl("/avatars/morphy.png");
 
         PageRequest pageable = PageRequest.of(1, 5);
         when(playerRatingRepository.findByCategoryAndGamesPlayedGreaterThanEqualOrderByRatingDesc(
