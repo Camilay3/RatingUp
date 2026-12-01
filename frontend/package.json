@@ -6,7 +6,8 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "jest --coverage"
+    "test": "jest --coverage",
+    "lint": "eslint \"src/**/*.{ts,html}\""
   },
   "prettier": {
     "printWidth": 100,
@@ -42,12 +43,16 @@
     "@angular/cli": "^21.0.3",
     "@angular/compiler-cli": "^21.0.0",
     "@angular/platform-browser-dynamic": "^21.2.16",
+    "@eslint/js": "^9.39.0",
     "@types/jest": "^30.0.0",
+    "angular-eslint": "^21.0.0",
+    "eslint": "^9.39.0",
     "jest": "^30.4.2",
     "jest-environment-jsdom": "^30.4.1",
     "jest-preset-angular": "^16.2.0",
     "jsdom": "^27.1.0",
     "typescript": "~5.9.2",
+    "typescript-eslint": "^8.48.0",
     "zone.js": "^0.16.2"
   }
 }
