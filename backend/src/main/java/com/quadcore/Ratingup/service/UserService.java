@@ -167,6 +167,14 @@ public class UserService implements UserDetailsService {
             throw new UnauthorizedOperationException("Senha incorreta");
         }
 
+        if (!user.isEnabled()) {
+            throw new UnauthorizedOperationException("Conta desativada");
+        }
+
+        if (!user.isAccountNonLocked()) {
+            throw new UnauthorizedOperationException("Conta bloqueada");
+        }
+
         return tokenGenerator.generateLoginToken(user);
     }
 
