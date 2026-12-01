@@ -6,17 +6,20 @@ Este documento descreve os checks de padronização e análise estática configu
 
 ## 1. Estrutura no Pipeline (`.github/workflows/ci.yml`)
 
-O workflow **CI** é executado automaticamente em eventos de `push` e `pull_request` para as branches `main` e `develop`, contendo os jobs de qualidade:
+O workflow **CI** é executado automaticamente em eventos de `push` e `pull_request` para as branches `main` e `develop`, com `concurrency` habilitado para cancelar execuções obsoletas na mesma branch/PR e organizado em **3 estágios encadeados** (`needs`):
 
-- **`frontend-lint` (`Frontend lint (ESLint)`)**: executa `npm ci` e `npm run lint` na pasta `frontend/` com Node `22.12.0`.
-- **`frontend-build` (`Frontend build (production)`)**: executa `npm ci` e `npm run build -- --configuration=production` na pasta `frontend/` com Node `22.12.0`, validando a geração do bundle e descartando `dist/` ao final.
-- **`backend-static-analysis` (`Backend static analysis (Checkstyle & SpotBugs)`)**: executa `./mvnw -B compile checkstyle:check spotbugs:check` na pasta `backend/` com Java `21` (Temurin).
-- **`backend-build` (`Backend build`)**: executa `./mvnw -B -ntp clean package -DskipTests` na pasta `backend/` com Java `21` (Temurin), sem depender de Docker, validando compilação e geração do JAR.
-- **`frontend-tests` (`Frontend tests and coverage`)**: executa os testes Jest com cobertura (`npm test -- --runInBand`), publica o artefato `frontend-coverage-report` (`frontend/coverage/`), adiciona a tabela de cobertura ao resumo do check (`GITHUB_STEP_SUMMARY`) e atualiza comentário no PR.
-- **`backend-tests` (`Backend tests and build`)**: executa `./mvnw -B -ntp clean package jacoco:report`, publica o artefato `backend-coverage-report` (`backend/target/site/jacoco/`), adiciona a tabela de cobertura ao resumo do check (`GITHUB_STEP_SUMMARY`) e atualiza comentário no PR.
-- **`robot-tests`**: executa os testes de integração E2E com Docker Compose + Robot Framework e publica o artefato `robot-report`.
+1. **Estágio 1 — Qualidade e Build (paralelos):**
+   - **`frontend-lint` (`Frontend — Lint (ESLint)`)**: executa `npm ci` e `npm run lint` na pasta `frontend/` com Node `22.12.0`.
+   - **`frontend-build` (`Frontend — Build de produção`)**: executa `npm ci` e `npm run build -- --configuration=production` na pasta `frontend/` com Node `22.12.0`, validando a geração do bundle e descartando `dist/` ao final.
+   - **`backend-static-analysis` (`Backend — Análise estática (Checkstyle & SpotBugs)`)**: executa `./mvnw -B compile checkstyle:check spotbugs:check` na pasta `backend/` com Java `21` (Temurin).
+   - **`backend-build` (`Backend — Build independente`)**: executa `./mvnw -B -ntp clean package -DskipTests` na pasta `backend/` com Java `21` (Temurin), sem depender de Docker, validando compilação e geração do JAR.
+2. **Estágio 2 — Testes Unitários e Cobertura:**
+   - **`frontend-tests` (`Frontend — Testes e cobertura (Jest)`)** *(depende de `frontend-lint` e `frontend-build`)*: executa os testes Jest com cobertura (`npm test -- --runInBand`), publica o artefato `frontend-coverage-report` (`frontend/coverage/`), adiciona a tabela de cobertura ao resumo do check (`GITHUB_STEP_SUMMARY`) e atualiza comentário no PR.
+   - **`backend-tests` (`Backend — Testes e cobertura (JaCoCo)`)** *(depende de `backend-static-analysis` e `backend-build`)*: executa `./mvnw -B -ntp clean verify jacoco:report` (acionando `jacoco:check` com mínimo de 60% de instruções), publica o artefato `backend-coverage-report` (`backend/target/site/jacoco/`), adiciona a tabela de cobertura ao resumo do check (`GITHUB_STEP_SUMMARY`) e atualiza comentário no PR.
+3. **Estágio 3 — Testes de Integração E2E:**
+   - **`robot-tests` (`E2E — Testes de integração (Robot Framework)`)** *(depende de `frontend-tests` e `backend-tests`)*: sobe o ambiente completo via Docker Compose, aguarda o healthcheck do backend (falhando se não ficar `healthy`), executa os testes Robot Framework e publica o artefato `robot-report`.
 
-Qualquer violação classificada como **crítica** (`error` no ESLint/Checkstyle ou bug de severidade alta no SpotBugs) retorna código de saída diferente de zero e **interrompe o job/build automaticamente**.
+Qualquer violação classificada como **crítica** (`error` no ESLint/Checkstyle ou bug de severidade alta no SpotBugs), falha de build, falha de teste ou cobertura abaixo do mínimo retorna código de saída diferente de zero e **interrompe o estágio e as etapas dependentes automaticamente**.
 
 ---
 
