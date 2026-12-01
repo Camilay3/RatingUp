@@ -1,0 +1,54 @@
+<h2>Histórico de partidas</h2>
+
+<div class="filtros" role="group" aria-label="Filtrar por tipo de partida">
+	@for (c of categories; track c) {
+	<button
+		class="small"
+		[class.outline]="category() !== c"
+		[disabled]="isLoading()"
+		(click)="categoryChange.emit(c)">
+		{{ categoryLabel(c) }}
+	</button>
+	}
+</div>
+
+@if (isLoading() && items().length === 0) {
+<p class="vazio">Carregando seu histórico...</p>
+} @else if (error()) {
+<p class="vazio">Não foi possível carregar seu histórico.</p>
+<button class="small outline" (click)="retry.emit()">Tentar novamente</button>
+} @else if (items().length === 0) {
+<p class="vazio">Você ainda não finalizou nenhuma partida{{ category() ? ' neste tipo' : '' }}.</p>
+} @else {
+<div class="cards">
+	@for (item of items(); track item.gameId) {
+	<article class="card" [class.vitoria]="outcomeOf(item) === 'WIN'" [class.derrota]="outcomeOf(item) === 'LOSS'">
+		<header>
+			<strong class="resultado">{{ outcomeLabel(item) }}</strong>
+			<app-time-control-badge
+				[label]="categoryText(item)"
+				[initialSeconds]="item.initialTimeSeconds"
+				[incrementSeconds]="item.incrementSeconds" />
+		</header>
+		<p class="oponente">vs {{ item.opponentNickname }} · {{ item.myColor === 'WHITE' ? 'Brancas' : 'Pretas' }}</p>
+		@if (item.myRatingChange !== null) {
+		<p class="delta" [class.positivo]="item.myRatingChange > 0" [class.negativo]="item.myRatingChange < 0">
+			Rating {{ item.myRatingChange > 0 ? '+' : '' }}{{ item.myRatingChange }}
+		</p>
+		}
+		<p class="stats">
+			{{ reasonLabel(item) }} · {{ item.moveNumber }} lances
+			@if (item.finishedAt) { · {{ item.finishedAt | date: 'dd/MM/yyyy HH:mm' }} }
+		</p>
+	</article>
+	}
+</div>
+
+@if (totalPages() > 1) {
+<div class="paginacao">
+	<button class="small outline" [disabled]="isLoading() || page() === 0" (click)="pageChange.emit(page() - 1)">Anterior</button>
+	<span>Página {{ page() + 1 }} de {{ totalPages() }}</span>
+	<button class="small outline" [disabled]="isLoading() || page() + 1 >= totalPages()" (click)="pageChange.emit(page() + 1)">Próxima</button>
+</div>
+}
+}

@@ -153,6 +153,33 @@
 			<app-ratings-panel [rows]="ratingRows" />
 			}
 		</section>
+
+		<section class="grupo estatisticas">
+			<app-history-panel
+				[items]="history"
+				[page]="historyPage"
+				[totalPages]="historyTotalPages"
+				[category]="historyCategory"
+				[isLoading]="isLoadingHistory"
+				[error]="historyError"
+				(pageChange)="carregarHistorico($event)"
+				(categoryChange)="mudarCategoriaHistorico($event)"
+				(retry)="carregarHistorico()" />
+		</section>
+
+		<section class="grupo estatisticas">
+			<app-leaderboard-panel
+				[entries]="leaderboard"
+				[page]="leaderboardPage"
+				[totalPages]="leaderboardTotalPages"
+				[category]="leaderboardCategory"
+				[myUserId]="myUserId"
+				[isLoading]="isLoadingLeaderboard"
+				[error]="leaderboardError"
+				(pageChange)="carregarRanking($event)"
+				(categoryChange)="mudarCategoriaRanking($event)"
+				(retry)="carregarRanking()" />
+		</section>
 	</div>
 </section>
 

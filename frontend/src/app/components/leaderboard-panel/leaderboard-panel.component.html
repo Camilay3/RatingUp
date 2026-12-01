@@ -1,0 +1,45 @@
+<h2>Ranking</h2>
+
+<div class="filtros" role="group" aria-label="Filtrar ranking por tipo de partida">
+	@for (c of categories; track c) {
+	<button
+		class="small"
+		[class.outline]="category() !== c"
+		[disabled]="isLoading()"
+		(click)="categoryChange.emit(c)">
+		{{ categoryLabel(c) }}
+	</button>
+	}
+</div>
+
+@if (isLoading() && entries().length === 0) {
+<p class="vazio">Carregando ranking...</p>
+} @else if (error()) {
+<p class="vazio">Não foi possível carregar o ranking.</p>
+<button class="small outline" (click)="retry.emit()">Tentar novamente</button>
+} @else if (entries().length === 0) {
+<p class="vazio">Ainda não há jogadores classificados neste tipo de partida.</p>
+} @else {
+<div class="cards">
+	@for (entry of entries(); track entry.userId) {
+	<article class="card" [class.eu]="entry.userId === myUserId()" [class.podio]="entry.rank <= 3">
+		<span class="posicao" [attr.aria-label]="'Posição ' + entry.rank">#{{ entry.rank }}</span>
+		<img class="avatar" [src]="avatarSrc(entry)" [alt]="entry.nickname" (error)="onAvatarError($event)" />
+		<div class="info">
+			<strong>{{ entry.nickname }}@if (entry.userId === myUserId()) { (você) }</strong>
+			<small>{{ skillLabel(entry.skillLevel) }}</small>
+			<small>{{ entry.gamesPlayed }} partidas · {{ entry.wins }}V {{ entry.losses }}D {{ entry.draws }}E</small>
+		</div>
+		<span class="rating" title="Rating">{{ entry.rating }}</span>
+	</article>
+	}
+</div>
+
+@if (totalPages() > 1) {
+<div class="paginacao">
+	<button class="small outline" [disabled]="isLoading() || page() === 0" (click)="pageChange.emit(page() - 1)">Anterior</button>
+	<span>Página {{ page() + 1 }} de {{ totalPages() }}</span>
+	<button class="small outline" [disabled]="isLoading() || page() + 1 >= totalPages()" (click)="pageChange.emit(page() + 1)">Próxima</button>
+</div>
+}
+}

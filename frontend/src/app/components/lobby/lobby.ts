@@ -8,6 +8,7 @@ import { MatchmakingService } from '../../services/game/matchmaking.service';
 import { RatingService } from '../../services/game/rating.service';
 import { AuthService } from '../../services/user/auth.service';
 import { IGameSummary } from '../../interfaces/chess/IGameSummary';
+import { IGameHistoryItem, ILeaderboardEntry } from '../../interfaces/chess/IGameHistory';
 import {
 	IMatchmakingNotification,
 	IMatchmakingQueueResponse,
@@ -19,6 +20,8 @@ import { TimeControlService } from '../../services/chess/time-control.service';
 import { TimeControlBadgeComponent } from '../time-control-badge/time-control-badge.component';
 import { IncrementSelectorComponent } from '../increment-selector/increment-selector.component';
 import { RatingsPanelComponent } from '../ratings-panel/ratings-panel.component';
+import { HistoryPanelComponent } from '../history-panel/history-panel.component';
+import { LeaderboardPanelComponent } from '../leaderboard-panel/leaderboard-panel.component';
 import { MatchmakingPanelComponent } from '../matchmaking-panel/matchmaking-panel.component';
 
 @Component({
@@ -29,6 +32,8 @@ import { MatchmakingPanelComponent } from '../matchmaking-panel/matchmaking-pane
 		TimeControlBadgeComponent,
 		IncrementSelectorComponent,
 		RatingsPanelComponent,
+		HistoryPanelComponent,
+		LeaderboardPanelComponent,
 		MatchmakingPanelComponent,
 	],
 	templateUrl: './lobby.html',
@@ -72,7 +77,22 @@ export class Lobby implements OnInit, OnDestroy {
 	matchedOpponentAvatarSrc = '/userDefault.webp';
 	myNickname = 'Você';
 	myAvatarSrc = '/userDefault.webp';
-	private myUserId: number | null = null;
+	myUserId: number | null = null;
+
+	// histórico de partidas e ranking
+	history: IGameHistoryItem[] = [];
+	historyPage = 0;
+	historyTotalPages = 0;
+	historyCategory: TimeControlCategory | null = null;
+	isLoadingHistory = true;
+	historyError = false;
+
+	leaderboard: ILeaderboardEntry[] = [];
+	leaderboardPage = 0;
+	leaderboardTotalPages = 0;
+	leaderboardCategory: TimeControlCategory = 'RAPID';
+	isLoadingLeaderboard = true;
+	leaderboardError = false;
 
 	private refreshTimer?: ReturnType<typeof setInterval>;
 	private searchClockTimer?: ReturnType<typeof setInterval>;
@@ -90,6 +110,8 @@ export class Lobby implements OnInit, OnDestroy {
 	ngOnInit() {
 		this.load();
 		this.carregarRatings();
+		this.carregarHistorico();
+		this.carregarRanking();
 		this.refreshTimer = setInterval(() => this.load(), 5000);
 
 		this.subscriptions.add(
@@ -169,6 +191,46 @@ export class Lobby implements OnInit, OnDestroy {
 		}
 		this.isLoadingRatings = false;
 		this.cdr.detectChanges();
+	}
+
+	async carregarHistorico(page = this.historyPage) {
+		this.isLoadingHistory = true;
+		this.historyError = false;
+		try {
+			const result = await this.gameService.getHistory(this.historyCategory, page);
+			this.history = result.content;
+			this.historyPage = result.number;
+			this.historyTotalPages = result.totalPages;
+		} catch {
+			this.historyError = true;
+		}
+		this.isLoadingHistory = false;
+		this.cdr.detectChanges();
+	}
+
+	mudarCategoriaHistorico(category: TimeControlCategory | null) {
+		this.historyCategory = category;
+		return this.carregarHistorico(0);
+	}
+
+	async carregarRanking(page = this.leaderboardPage) {
+		this.isLoadingLeaderboard = true;
+		this.leaderboardError = false;
+		try {
+			const result = await this.gameService.getRanking(this.leaderboardCategory, page);
+			this.leaderboard = result.content;
+			this.leaderboardPage = result.number;
+			this.leaderboardTotalPages = result.totalPages;
+		} catch {
+			this.leaderboardError = true;
+		}
+		this.isLoadingLeaderboard = false;
+		this.cdr.detectChanges();
+	}
+
+	mudarCategoriaRanking(category: TimeControlCategory) {
+		this.leaderboardCategory = category;
+		return this.carregarRanking(0);
 	}
 
 	async criar() {
@@ -308,6 +370,7 @@ export class Lobby implements OnInit, OnDestroy {
 			this.myUserId = user.id;
 			this.myNickname = user.nickname || user.name || 'Você';
 			this.myAvatarSrc = this.resolveAvatarUrl(user.avatarUrl);
+			this.cdr.detectChanges(); // atualiza o destaque do usuário no ranking
 		}
 		return this.myUserId;
 	}
