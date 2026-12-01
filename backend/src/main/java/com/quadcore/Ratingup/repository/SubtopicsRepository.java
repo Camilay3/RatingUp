@@ -21,4 +21,16 @@ public interface SubtopicsRepository extends JpaRepository<Subtopics, Long> {
     boolean existsByChapterId(Long chapterId);
 
     long countByChapterId(Long chapterId);
+
+    List<Subtopics> findAllByOrderByChapter_DisplayOrderAscDisplayOrderAsc();
+
+    Optional<Subtopics> findTopByChapter_IdOrderByDisplayOrderDesc(Long chapterId);
+
+    boolean existsByChapter_IdAndTitleIgnoreCase(Long chapterId, String title);
+
+    boolean existsByChapter_IdAndTitleIgnoreCaseAndIdNot(Long chapterId, String title, Long id);
+
+    @Modifying(flushAutomatically = true)
+    @Query("UPDATE Subtopics s SET s.displayOrder = s.displayOrder - 1 WHERE s.chapter.id = :chapterId AND s.displayOrder > :displayOrder")
+    void decrementDisplayOrderAfter(@Param("chapterId") Long chapterId, @Param("displayOrder") Integer displayOrder);
 }
