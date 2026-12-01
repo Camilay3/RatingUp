@@ -41,16 +41,25 @@ export const ADMIN_ROUTES: Routes = [
 				},
 			},
 			{
+				path: 'capitulos/:chapterId/subtopicos',
+				loadComponent: () =>
+					import('./pages/admin-subtopics/admin-subtopics.component').then(
+						(m) => m.AdminSubtopicsComponent
+					),
+				data: {
+					title: 'Subtópicos do Capítulo',
+					subtitle: 'Organização de subtópicos e sequência didática do capítulo',
+				},
+			},
+			{
 				path: 'subtopicos',
 				loadComponent: () =>
-					import('./pages/admin-section-placeholder/admin-section-placeholder.component').then(
-						(m) => m.AdminSectionPlaceholderComponent
+					import('./pages/admin-subtopics/admin-subtopics.component').then(
+						(m) => m.AdminSubtopicsComponent
 					),
 				data: {
 					title: 'Subtópicos',
 					subtitle: 'Organização de subtópicos e vínculo com capítulos',
-					icon: 'fa-layer-group',
-					description: 'Gerencie os subtópicos de cada capítulo e sua ordem de exibição nesta seção.',
 				},
 			},
 			{

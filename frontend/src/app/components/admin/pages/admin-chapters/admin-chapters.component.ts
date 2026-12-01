@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { RouterLink } from '@angular/router';
 import {
 	IAdminChapter,
 	IAdminChapterCreatePayload,
@@ -12,7 +13,7 @@ import { AdminChapterModalComponent } from './chapter-modal/admin-chapter-modal.
 
 @Component({
 	selector: 'app-admin-chapters',
-	imports: [FormsModule, AdminChapterModalComponent, AdminConfirmDialogComponent],
+	imports: [FormsModule, RouterLink, AdminChapterModalComponent, AdminConfirmDialogComponent],
 	templateUrl: './admin-chapters.component.html',
 	styleUrls: ['./admin-chapters.component.scss'],
 })

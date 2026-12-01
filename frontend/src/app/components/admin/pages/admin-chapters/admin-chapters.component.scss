@@ -84,8 +84,10 @@ $sombra: 0 0.35rem 0.9rem color-mix(in srgb, var(--primary) 9%, transparent);
 
 .subtopics-pill {
 	display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.28rem 0.65rem;
-	border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+	border-radius: 999px; font-size: 0.78rem; font-weight: 700; text-decoration: none;
 	background: var(--secondary); color: var(--primary);
+	i, span { color: inherit; }
+	&:hover { background: var(--accent); color: var(--espresso); }
 }
 
 .action-btn {

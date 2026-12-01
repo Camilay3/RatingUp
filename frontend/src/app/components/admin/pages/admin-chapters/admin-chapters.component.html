@@ -105,11 +105,18 @@
 					</div>
 
 					<div class="chapter-right">
-						<span class="subtopics-pill">
+						<a
+							class="subtopics-pill"
+							[routerLink]="['/admin/capitulos', chapter.id, 'subtopicos']"
+							title="Gerenciar subtópicos deste capítulo"
+						>
 							<i class="fa-solid fa-layer-group" aria-hidden="true"></i>
-							{{ chapter.subtopicsCount }}
-							{{ chapter.subtopicsCount === 1 ? 'subtópico' : 'subtópicos' }}
-						</span>
+							<span>
+								{{ chapter.subtopicsCount }}
+								{{ chapter.subtopicsCount === 1 ? 'subtópico' : 'subtópicos' }}
+							</span>
+							<i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+						</a>
 
 						<div class="actions">
 							<button
