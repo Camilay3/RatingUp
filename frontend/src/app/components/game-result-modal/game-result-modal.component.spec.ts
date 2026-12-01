@@ -84,4 +84,38 @@ describe('GameResultModalComponent', () => {
 		expect(el.querySelector('.score-center')?.textContent?.replace(/\s+/g, '')).toBe('½×½');
 		expect(el.textContent).toContain('Equilibrado');
 	});
+
+	it('formats all remaining end reasons and handles null ratings', () => {
+		const fixture = TestBed.createComponent(GameResultModalComponent);
+		const component = fixture.componentInstance;
+
+		expect(component.myRatingBefore()).toBeNull();
+
+		fixture.componentRef.setInput('outcome', 'WIN');
+		fixture.componentRef.setInput('endReason', 'RESIGNATION');
+		fixture.detectChanges();
+		expect(component.reasonLabel()).toBe('O adversário desistiu');
+
+		fixture.componentRef.setInput('outcome', 'LOSS');
+		fixture.detectChanges();
+		expect(component.reasonLabel()).toBe('Você desistiu');
+
+		fixture.componentRef.setInput('outcome', 'WIN');
+		fixture.componentRef.setInput('endReason', 'ABANDONMENT');
+		fixture.detectChanges();
+		expect(component.reasonLabel()).toBe('O adversário abandonou a partida');
+
+		fixture.componentRef.setInput('outcome', 'LOSS');
+		fixture.detectChanges();
+		expect(component.reasonLabel()).toBe('Encerrada por abandono');
+
+		fixture.componentRef.setInput('outcome', 'DRAW');
+		fixture.componentRef.setInput('endReason', 'DRAW_AGREEMENT');
+		fixture.detectChanges();
+		expect(component.reasonLabel()).toBe('Acordo de empate');
+
+		fixture.componentRef.setInput('endReason', null);
+		fixture.detectChanges();
+		expect(component.reasonLabel()).toBe('Partida encerrada');
+	});
 });

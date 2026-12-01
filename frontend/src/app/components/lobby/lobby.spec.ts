@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { BehaviorSubject, of, Subject } from 'rxjs';
+import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { GameService } from '../../services/game/game.service';
 import { MatchmakingService } from '../../services/game/matchmaking.service';
 import { RatingService } from '../../services/game/rating.service';
@@ -465,6 +465,157 @@ describe('Lobby', () => {
 				incrementSeconds: 2,
 			});
 			autoComponent.ngOnDestroy();
+		});
+
+		it('covers buscarPartida guards, immediate MATCHED/EXPIRED responses, and custom API errors', async () => {
+			component.isBusy = true;
+			await component.buscarPartida();
+			expect(matchmakingService.joinQueue).not.toHaveBeenCalled();
+
+			component.isBusy = false;
+			matchmakingService.joinQueue.mockResolvedValueOnce({
+				queueEntryId: 11,
+				status: 'MATCHED',
+				initialTimeSeconds: 600,
+				incrementSeconds: 0,
+				timeControlCategory: 'RAPID',
+				rating: 400,
+				matchedGameId: 77,
+				joinedAt: new Date().toISOString(),
+			});
+			await component.buscarPartida();
+			expect(component.matchmakingMode).toBe('MATCHED');
+			expect(component.matchedGameId).toBe(77);
+
+			// Ignora nova busca enquanto está MATCHED
+			await component.buscarPartida();
+			expect(matchmakingService.joinQueue).toHaveBeenCalledTimes(1);
+
+			component.fecharPainelMatchmaking();
+			expect(component.matchmakingMode).toBe('IDLE');
+
+			matchmakingService.joinQueue.mockResolvedValueOnce({
+				queueEntryId: 12,
+				status: 'EXPIRED',
+				initialTimeSeconds: 600,
+				incrementSeconds: 0,
+				timeControlCategory: 'RAPID',
+				rating: 400,
+				matchedGameId: null,
+				joinedAt: new Date().toISOString(),
+			});
+			await component.buscarPartida();
+			expect(component.matchmakingMode).toBe('EXPIRED');
+
+			matchmakingService.joinQueue.mockRejectedValueOnce({ error: { message: 'Fila indisponível' } });
+			await component.buscarPartida();
+			expect(component.matchmakingMode).toBe('ERROR');
+			expect(component.matchmakingError).toBe('Fila indisponível');
+		});
+
+		it('covers resolveCurrentUser fallback via authService.me(), cancelarBusca errors, and navigation guards', async () => {
+			(authService as any).getMyUser = jest.fn().mockReturnValue(null);
+			(authService as any).me = jest.fn().mockReturnValueOnce(
+				of({
+					status: true,
+					message: 'ok',
+					data: { id: 15, nickname: '', name: 'Carlos', avatarUrl: 'https://cdn.example/c.png' },
+				})
+			);
+
+			const id = await (component as any).resolveCurrentUser();
+			expect(id).toBe(15);
+			expect(component.myNickname).toBe('Carlos');
+			expect(component.myAvatarSrc).toBe('https://cdn.example/c.png');
+
+			(authService as any).me = jest.fn().mockReturnValueOnce(throwError(() => new Error('offline')));
+			const sameId = await (component as any).resolveCurrentUser();
+			expect(sameId).toBe(15);
+
+			// cancelarBusca guard & error toast
+			component.isCancellingSearch = true;
+			await component.cancelarBusca();
+			expect(matchmakingService.leaveQueue).not.toHaveBeenCalled();
+
+			component.isCancellingSearch = false;
+			matchmakingService.leaveQueue.mockRejectedValueOnce({ error: { message: 'Sem sessão' } });
+			await component.cancelarBusca();
+			expect(snackBar.open).toHaveBeenCalledWith('Sem sessão', 'Fechar', { duration: 3000 });
+			expect(component.matchmakingMode).toBe('IDLE');
+
+			// irParaPartidaAgora sem e com matchedGameId
+			component.matchedGameId = null;
+			component.irParaPartidaAgora();
+			expect(navigate).not.toHaveBeenCalled();
+
+			component.matchedGameId = 91;
+			component.irParaPartidaAgora();
+			expect(navigate).toHaveBeenCalledWith(['/partida', 91]);
+		});
+
+		it('covers inicializarMatchmaking statuses and duplicate MATCH_FOUND / QUEUE_EXPIRED notifications', async () => {
+			jest.useFakeTimers();
+
+			matchmakingService.getStatus.mockResolvedValueOnce({
+				queueEntryId: 20,
+				status: 'WAITING',
+				initialTimeSeconds: 600,
+				incrementSeconds: 0,
+				timeControlCategory: 'RAPID',
+				rating: 400,
+				matchedGameId: null,
+				joinedAt: 'invalid-date',
+			});
+			await (component as any).inicializarMatchmaking();
+			expect(component.matchmakingMode).toBe('SEARCHING');
+			expect(component.searchElapsedSeconds).toBe(0);
+			jest.advanceTimersByTime(2000);
+			expect(component.searchElapsedSeconds).toBe(2);
+
+			// Notificação sem gameId não altera modo
+			notificationsSubject.next({ type: 'MATCH_FOUND', gameId: null });
+			expect(component.matchmakingMode).toBe('SEARCHING');
+
+			// MATCH_FOUND completo seguido de MATCH_FOUND repetido para o mesmo gameId
+			notificationsSubject.next({
+				type: 'MATCH_FOUND',
+				gameId: 55,
+				opponentNickname: 'Tal',
+				opponentAvatarUrl: '/avatars/tal.png',
+				myColor: 'BLACK',
+			});
+			expect(component.matchmakingMode).toBe('MATCHED');
+			expect(component.matchedOpponentNickname).toBe('Tal');
+			expect(component.matchedColor).toBe('BLACK');
+
+			notificationsSubject.next({ type: 'MATCH_FOUND', gameId: 55 });
+			expect(component.matchedOpponentNickname).toBe('Tal');
+
+			// QUEUE_EXPIRED via notificação
+			notificationsSubject.next({ type: 'QUEUE_EXPIRED' });
+			expect(component.matchmakingMode).toBe('EXPIRED');
+
+			// inicializarMatchmaking para MATCHED, EXPIRED e erro silencioso
+			matchmakingService.getStatus.mockResolvedValueOnce({
+				queueEntryId: 21,
+				status: 'MATCHED',
+				matchedGameId: 88,
+			});
+			await (component as any).inicializarMatchmaking();
+			expect(component.matchedGameId).toBe(88);
+
+			matchmakingService.getStatus.mockResolvedValueOnce({
+				queueEntryId: 22,
+				status: 'EXPIRED',
+				matchedGameId: null,
+			});
+			await (component as any).inicializarMatchmaking();
+			expect(component.matchmakingMode).toBe('EXPIRED');
+
+			matchmakingService.getStatus.mockRejectedValueOnce(new Error('timeout'));
+			await expect((component as any).inicializarMatchmaking()).resolves.toBeUndefined();
+
+			component.ngOnDestroy();
 		});
 	});
 });

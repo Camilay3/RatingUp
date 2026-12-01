@@ -70,8 +70,24 @@ describe('GameSocketService', () => {
 		configs[0].onConnect();
 		configs[0].onWebSocketClose();
 		configs[0].onStompError();
+		configs[0].onWebSocketError();
 		service.disconnect();
 
-		expect(states).toEqual(['IDLE', 'CONNECTING', 'CONNECTED', 'RECONNECTING', 'ERROR', 'IDLE']);
+		// Callbacks de client substituído são ignorados
+		service.connect(13);
+		configs[1].onWebSocketClose();
+		configs[1].onStompError();
+		configs[1].onWebSocketError();
+
+		expect(states).toEqual([
+			'IDLE',
+			'CONNECTING',
+			'CONNECTED',
+			'RECONNECTING',
+			'ERROR',
+			'ERROR',
+			'IDLE',
+			'CONNECTING',
+		]);
 	});
 });

@@ -51,7 +51,7 @@ describe('MatchmakingService', () => {
 		expect(http.delete).toHaveBeenCalledWith(expect.stringMatching(/\/games\/matchmaking\/leave$/));
 	});
 
-	it('manages STOMP subscription, connection states, notifications, and disconnect', () => {
+	it('manages STOMP subscription, connection states, notifications, and disconnect', async () => {
 		const states: MatchmakingConnectionState[] = [];
 		const notifications: any[] = [];
 		const onConnected = jest.fn();
@@ -78,9 +78,38 @@ describe('MatchmakingService', () => {
 
 		configs[0].onWebSocketClose();
 		configs[0].onStompError();
+		configs[0].onWebSocketError();
 		service.disconnect();
 
+		// Reconectar e disparar callbacks do client antigo não deve alterar o estado atual
+		service.connect(42);
+		configs[1].onWebSocketClose();
+		configs[1].onStompError();
+		configs[1].onWebSocketError();
+
+		service.connect(99);
+		configs[1].onWebSocketClose();
+		configs[1].onStompError();
+		configs[1].onWebSocketError();
+
 		expect(clients[0].deactivate).toHaveBeenCalled();
-		expect(states).toEqual(['IDLE', 'CONNECTING', 'CONNECTED', 'RECONNECTING', 'ERROR', 'IDLE']);
+		expect(states).toEqual([
+			'IDLE',
+			'CONNECTING',
+			'CONNECTED',
+			'RECONNECTING',
+			'ERROR',
+			'ERROR',
+			'IDLE',
+			'CONNECTING',
+			'RECONNECTING',
+			'ERROR',
+			'ERROR',
+			'IDLE',
+			'CONNECTING',
+		]);
+
+		http.get.mockReturnValueOnce(of(new HttpResponse({ status: 200, body: null })));
+		await expect(service.getStatus()).resolves.toBeNull();
 	});
 });

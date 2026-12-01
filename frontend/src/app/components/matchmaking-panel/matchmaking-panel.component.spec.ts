@@ -68,4 +68,26 @@ describe('MatchmakingPanelComponent', () => {
 		expect(retrySpy).toHaveBeenCalled();
 		expect(closeSpy).toHaveBeenCalled();
 	});
+
+	it('computes BLACK/null color labels and handles avatar fallback on error', () => {
+		const fixture = TestBed.createComponent(MatchmakingPanelComponent);
+		const component = fixture.componentInstance;
+
+		fixture.componentRef.setInput('mode', 'MATCHED');
+		fixture.componentRef.setInput('myColor', null);
+		fixture.detectChanges();
+		expect(component.colorLabel()).toBe('Preparando tabuleiro...');
+
+		fixture.componentRef.setInput('myColor', 'BLACK');
+		fixture.detectChanges();
+		expect(component.colorLabel()).toBe('Você joga de Pretas');
+
+		const brokenImg = { src: 'http://localhost/broken.png' };
+		component.onAvatarError({ target: brokenImg } as unknown as Event);
+		expect(brokenImg.src).toBe('/userDefault.webp');
+
+		const defaultImg = { src: 'http://localhost/userDefault.webp' };
+		component.onAvatarError({ target: defaultImg } as unknown as Event);
+		expect(defaultImg.src).toBe('http://localhost/userDefault.webp');
+	});
 });
