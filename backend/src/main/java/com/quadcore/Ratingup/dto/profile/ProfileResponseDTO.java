@@ -14,7 +14,10 @@ public record ProfileResponseDTO(
         Roles role,
         LocalDateTime creationDate,
         String avatarUrl,
-        int experience
+        int experience,
+        boolean active,
+        boolean blocked,
+        LocalDateTime deletedAt
 ) {
     public ProfileResponseDTO(User user) {
         this(
@@ -26,7 +29,10 @@ public record ProfileResponseDTO(
                 user.getRole(),
                 user.getCreationDate(),
                 user.getAvatarurl(),
-                user.getExperience()
+                user.getExperience(),
+                user.isActive(),
+                user.isBlocked(),
+                user.getDeletedAt()
         );
     }
 }
