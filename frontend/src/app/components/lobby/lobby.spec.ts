@@ -445,12 +445,12 @@ describe('Lobby', () => {
 		});
 
 		it('auto-starts matchmaking with query params from play again action', async () => {
-			TestBed.overrideProvider(ActivatedRoute, {
-				useValue: {
-					snapshot: {
-						queryParamMap: convertToParamMap({ autoSearch: '1', initial: '300', increment: '2' }),
-					},
+			const route = TestBed.inject(ActivatedRoute);
+			Object.defineProperty(route, 'snapshot', {
+				value: {
+					queryParamMap: convertToParamMap({ autoSearch: '1', initial: '300', increment: '2' }),
 				},
+				configurable: true,
 			});
 			const autoComponent = TestBed.createComponent(Lobby).componentInstance;
 
