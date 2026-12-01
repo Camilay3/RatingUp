@@ -6,7 +6,7 @@
 		(click)="$event.stopPropagation()"
 	>
 		<div class="dialog-header">
-			<div class="dialog-icon" [class]="'icon-' + variant()">
+			<div [class]="'dialog-icon icon-' + variant()">
 				<i
 					class="fa-solid"
 					[class.fa-triangle-exclamation]="variant() === 'danger' || variant() === 'warning'"
@@ -25,8 +25,7 @@
 			</button>
 			<button
 				type="button"
-				class="btn-confirm"
-				[class]="'btn-' + variant()"
+				[class]="'btn-confirm btn-' + variant()"
 				[disabled]="isBusy()"
 				(click)="confirm.emit()"
 			>

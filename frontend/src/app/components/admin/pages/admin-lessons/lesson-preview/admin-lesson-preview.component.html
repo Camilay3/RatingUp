@@ -13,7 +13,7 @@
 			}
 			<div #previewBoard class="preview-board"></div>
 
-			<div class="feedback-row" [class]="'fb-' + boardFeedback().kind">
+			<div [class]="'feedback-row fb-' + boardFeedback().kind">
 				<span>{{ boardFeedback().text }}</span>
 				<button type="button" class="btn-outline" (click)="resetBoardPreview()">
 					Reiniciar posição

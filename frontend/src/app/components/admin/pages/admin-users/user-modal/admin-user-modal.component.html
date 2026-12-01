@@ -24,7 +24,7 @@
 							<span class="badge role" [class.admin]="user().role === 'ADMIN'">
 								{{ user().role }}
 							</span>
-							<span class="badge" [class]="'status-' + statusClass">{{ statusLabel }}</span>
+							<span [class]="'badge status-' + statusClass">{{ statusLabel }}</span>
 						</div>
 					</div>
 				</div>
