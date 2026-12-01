@@ -90,12 +90,6 @@
 			outline-offset: 3px;
 		}
 
-		.actions {
-			display: flex;
-			gap: 1rem;
-			align-items: center;
-		}
-
 		span {
 			font-weight: bold;
 			color: var(--alert);
@@ -104,11 +98,30 @@
 		h2 { margin: 0; }
 
 		.actions {
-		margin-left: auto; // empurra tudo que vem depois pro final da linha
-		display: flex;
-		align-items: center;
-		gap: 16px;
-	    }
+			margin-left: auto;
+			display: flex;
+			align-items: center;
+			justify-content: flex-end;
+			flex-wrap: wrap;
+			gap: 10px;
+
+			button.small {
+				margin: 0;
+				white-space: nowrap;
+			}
+
+			.admin-btn {
+				display: inline-flex;
+				align-items: center;
+				gap: 0.35rem;
+				background-color: var(--espresso);
+				color: var(--creme);
+				border: 1px solid var(--accent);
+
+				&:hover { background-color: var(--cafe); }
+				&:active { background-color: var(--primaryActive); }
+			}
+		}
 	}
 
 	.niveis {
