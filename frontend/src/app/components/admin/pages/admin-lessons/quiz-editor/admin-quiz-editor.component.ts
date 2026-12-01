@@ -51,12 +51,15 @@ export class AdminQuizEditorComponent {
 		run: () => void;
 	} | null>(null);
 
+	private readonly draftVersion = signal(0);
+
 	readonly createForm = this.fb.group({
 		questionText: ['', [Validators.required, Validators.maxLength(5000)]],
 		options: this.fb.array([this.buildOptionGroup(true), this.buildOptionGroup(false)]),
 	});
 
 	readonly draftValidationError = computed(() => {
+		this.draftVersion();
 		if (this.question()) return null;
 		return this.validateDraftOptions(this.getCreateOptionsRaw());
 	});
@@ -400,6 +403,7 @@ export class AdminQuizEditorComponent {
 	}
 
 	private emitCreateDraft(): void {
+		this.draftVersion.update((v) => v + 1);
 		const rawOptions = this.getCreateOptionsRaw();
 		this.draftChanged.emit({
 			questionText: String(this.createForm.controls.questionText.value ?? ''),

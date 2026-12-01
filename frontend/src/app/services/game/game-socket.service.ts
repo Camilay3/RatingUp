@@ -56,6 +56,8 @@ export class GameSocketService {
 		const active = this.client;
 		this.client = undefined;
 		active?.deactivate();
-		this.connectionStateSubject.next('IDLE');
+		if (this.connectionStateSubject.value !== 'IDLE') {
+			this.connectionStateSubject.next('IDLE');
+		}
 	}
 }
