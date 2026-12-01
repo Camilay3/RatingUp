@@ -55,9 +55,15 @@ describe('AdminLayoutComponent', () => {
 		const navLinks = el.querySelectorAll('.sidebar-nav .nav-item');
 
 		expect(navLinks).toHaveLength(5);
+		expect(el.querySelector('a.admin-profile')?.getAttribute('href')).toBe('/perfil');
 		expect(el.querySelector('.role-badge')?.textContent?.trim()).toBe('ADMIN');
 		expect(el.querySelector('.profile-name')?.textContent?.trim()).toBe('MasterAdmin');
 		expect(el.querySelector('router-outlet')).not.toBeNull();
+
+		const logoutBtn = el.querySelector('.logout-btn') as HTMLElement;
+		expect(logoutBtn.classList.contains('footer-link')).toBe(true);
+		logoutBtn.click();
+		expect(logoutMock).toHaveBeenCalledTimes(1);
 	});
 
 	it('toggles and closes the mobile sidebar', () => {

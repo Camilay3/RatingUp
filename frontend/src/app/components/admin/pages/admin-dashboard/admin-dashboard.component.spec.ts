@@ -42,6 +42,7 @@ describe('AdminDashboardComponent', () => {
 
 		const el: HTMLElement = fixture.nativeElement;
 		expect(el.querySelector('.welcome-card h2')?.textContent).toContain('MasterAdmin');
+		expect(el.querySelector('.welcome-card p')).toBeNull();
 		expect(el.querySelectorAll('.section-card')).toHaveLength(4);
 	});
 });
