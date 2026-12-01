@@ -40,6 +40,12 @@ O **RatingUp** é uma plataforma web gratuita e gamificada para o ensino de xadr
 4. **Segurança e arquivos sensíveis**: nunca commitar `.env`, senhas, tokens, arquivos temporários ou diretórios gerados (`target/`, `assets/`, resultados de testes).
 5. **Comunicação**: responder sempre em **português (PT-BR)**, de forma objetiva e clara.
 
+### Identidade Visual do Frontend
+- Em qualquer criação ou alteração de telas/componentes no frontend, seguir rigorosamente a paleta de cores e tipografia definidas em `frontend/src/styles.scss` (`:root`):
+  - **Cores principais**: `--primary` (`#5A3E2B`), `--secondary` (`#F1E8D6`), `--accent` (`#C9A84E`), `--espresso` (`#2b1a12`), `--cafe` (`#3a2418`), `--caramelo` (`#b98b5e`), `--dourado` (`#d4a96a`), `--creme` (`#f0e8d8`), `--textColor` (`#3D2A1D`), `--white` (`#FFF`), `--success` (`#2F5D4E`), `--alert` (`#cc3434`), `--info` (`#3F6FA5`).
+  - **Tipografia**: `--title-font-family` (`Cinzel Decorative`) para títulos (`h1`, `h2`) e `--font-family` (`Lato`) para textos e controles.
+- Evitar cores hardcoded fora da paleta, preservar o estilo clássico de livro/xadrez da plataforma, reutilizar os ícones FontAwesome/Material já carregados e manter o `.scss` de cada componente abaixo do budget de 4kB definido em `frontend/angular.json`.
+
 ---
 
 ## Ambiente e Validação
