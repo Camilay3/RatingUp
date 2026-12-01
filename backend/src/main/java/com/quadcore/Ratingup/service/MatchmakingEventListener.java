@@ -31,8 +31,12 @@ public class MatchmakingEventListener {
 
         Long whiteId = game.getWhitePlayerId();
         Long blackId = game.getBlackPlayerId();
-        String whiteNickname = nickname(whiteId);
-        String blackNickname = nickname(blackId);
+        User whiteUser = findUser(whiteId);
+        User blackUser = findUser(blackId);
+        String whiteNickname = displayName(whiteUser);
+        String blackNickname = displayName(blackUser);
+        String whiteAvatarUrl = whiteUser != null ? whiteUser.getAvatarUrl() : null;
+        String blackAvatarUrl = blackUser != null ? blackUser.getAvatarUrl() : null;
 
         Long whiteQueueEntryId = event.firstUserId().equals(whiteId)
                 ? event.firstQueueEntryId()
@@ -48,6 +52,7 @@ public class MatchmakingEventListener {
                 MatchmakingStatus.MATCHED,
                 "WHITE",
                 blackNickname,
+                blackAvatarUrl,
                 game.getTimeControlCategory(),
                 game.getInitialTimeSeconds(),
                 game.getIncrementSeconds()
@@ -59,6 +64,7 @@ public class MatchmakingEventListener {
                 MatchmakingStatus.MATCHED,
                 "BLACK",
                 whiteNickname,
+                whiteAvatarUrl,
                 game.getTimeControlCategory(),
                 game.getInitialTimeSeconds(),
                 game.getIncrementSeconds()
@@ -77,6 +83,7 @@ public class MatchmakingEventListener {
                 MatchmakingStatus.EXPIRED,
                 null,
                 null,
+                null,
                 event.timeControl().category(),
                 event.timeControl().initialSeconds(),
                 event.timeControl().incrementSeconds()
@@ -84,9 +91,11 @@ public class MatchmakingEventListener {
         messagingTemplate.convertAndSend("/topic/matchmaking/" + event.userId(), payload);
     }
 
-    private String nickname(Long userId) {
-        return userRepository.findById(userId)
-                .map(User::getNickname)
-                .orElse("Jogador");
+    private User findUser(Long userId) {
+        return userId == null ? null : userRepository.findById(userId).orElse(null);
+    }
+
+    private String displayName(User user) {
+        return user != null && user.getNickname() != null ? user.getNickname() : "Jogador";
     }
 }

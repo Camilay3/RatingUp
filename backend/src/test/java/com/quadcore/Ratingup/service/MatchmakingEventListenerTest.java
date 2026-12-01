@@ -52,9 +52,11 @@ class MatchmakingEventListenerTest {
         User white = new User();
         white.setId(10L);
         white.setNickname("Capablanca");
+        white.setAvatarUrl("/avatars/capablanca.png");
         User black = new User();
         black.setId(20L);
         black.setNickname("Alekhine");
+        black.setAvatarUrl("/avatars/alekhine.png");
 
         when(gameRepository.findById(42L)).thenReturn(Optional.of(game));
         when(userRepository.findById(10L)).thenReturn(Optional.of(white));
@@ -66,14 +68,14 @@ class MatchmakingEventListenerTest {
                 "/topic/matchmaking/10",
                 new MatchmakingNotificationDTO(
                         "MATCH_FOUND", 200L, 42L, MatchmakingStatus.MATCHED,
-                        "WHITE", "Alekhine", TimeControlCategory.BLITZ, 300, 2
+                        "WHITE", "Alekhine", "/avatars/alekhine.png", TimeControlCategory.BLITZ, 300, 2
                 )
         );
         verify(messagingTemplate).convertAndSend(
                 "/topic/matchmaking/20",
                 new MatchmakingNotificationDTO(
                         "MATCH_FOUND", 100L, 42L, MatchmakingStatus.MATCHED,
-                        "BLACK", "Capablanca", TimeControlCategory.BLITZ, 300, 2
+                        "BLACK", "Capablanca", "/avatars/capablanca.png", TimeControlCategory.BLITZ, 300, 2
                 )
         );
     }
@@ -86,7 +88,7 @@ class MatchmakingEventListenerTest {
                 "/topic/matchmaking/7",
                 new MatchmakingNotificationDTO(
                         "QUEUE_EXPIRED", 15L, null, MatchmakingStatus.EXPIRED,
-                        null, null, TimeControlCategory.RAPID, 600, 0
+                        null, null, null, TimeControlCategory.RAPID, 600, 0
                 )
         );
     }

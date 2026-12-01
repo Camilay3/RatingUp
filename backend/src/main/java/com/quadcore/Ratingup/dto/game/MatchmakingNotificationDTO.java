@@ -10,6 +10,7 @@ public record MatchmakingNotificationDTO(
         MatchmakingStatus status,
         String myColor,
         String opponentNickname,
+        String opponentAvatarUrl,
         TimeControlCategory timeControlCategory,
         int initialTimeSeconds,
         int incrementSeconds
