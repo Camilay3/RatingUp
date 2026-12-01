@@ -1,0 +1,29 @@
+<section class="dashboard">
+	<div class="welcome-card">
+		<span class="eyebrow">Área Administrativa</span>
+		<h2>
+			Bem-vindo, {{ currentUser()?.data?.nickname || currentUser()?.data?.name || 'Administrador' }}
+		</h2>
+		<p>
+			Centralize aqui o gerenciamento de usuários e de todo o conteúdo pedagógico da plataforma
+			RatingUp.
+		</p>
+	</div>
+
+	<div class="cards-grid">
+		@for (card of quickLinks; track card.route) {
+			<a class="section-card" [routerLink]="card.route">
+				<div class="card-icon">
+					<i class="fa-solid {{ card.icon }}" aria-hidden="true"></i>
+				</div>
+				<div class="card-body">
+					<h3>{{ card.title }}</h3>
+					<p>{{ card.description }}</p>
+				</div>
+				<span class="card-action">
+					Acessar seção <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+				</span>
+			</a>
+		}
+	</div>
+</section>

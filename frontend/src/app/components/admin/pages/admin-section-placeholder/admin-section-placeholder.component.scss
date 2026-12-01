@@ -1,0 +1,59 @@
+.placeholder-card {
+	max-width: 640px;
+	padding: 2rem;
+	border-radius: 1rem;
+	background-color: color-mix(in srgb, var(--white) 92%, var(--secondary));
+	border: 1px solid color-mix(in srgb, var(--primary) 18%, transparent);
+	box-shadow: 0 0.75rem 1.8rem color-mix(in srgb, var(--primary) 12%, transparent);
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.9rem;
+
+	.icon-wrap {
+		width: 48px;
+		height: 48px;
+		border-radius: 0.85rem;
+		display: grid;
+		place-items: center;
+		background-color: var(--secondary);
+		border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+
+		i {
+			font-size: 1.3rem;
+			color: var(--primary);
+		}
+	}
+
+	h2 {
+		margin: 0;
+		color: var(--primary);
+	}
+
+	p {
+		line-height: 1.5;
+		color: var(--textColor);
+	}
+
+	.back-link {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		margin-top: 0.35rem;
+		padding: 0.65rem 1rem;
+		border-radius: 0.75rem;
+		text-decoration: none;
+		font-weight: 700;
+		background-color: var(--primary);
+		color: var(--white);
+
+		i,
+		span {
+			color: inherit;
+		}
+
+		&:hover {
+			background-color: var(--primaryHover);
+		}
+	}
+}
