@@ -1,0 +1,77 @@
+<div class="modal-backdrop" (click)="onBackdropClick()">
+	<div class="modal-card" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+		<header class="modal-header">
+			<h2>{{ isEditMode ? 'Editar Capítulo' : 'Novo Capítulo' }}</h2>
+			<button
+				type="button"
+				class="icon-close"
+				[disabled]="isSaving()"
+				(click)="close.emit()"
+				aria-label="Fechar modal"
+			>
+				<i class="fa-solid fa-xmark" aria-hidden="true"></i>
+			</button>
+		</header>
+
+		<form class="chapter-form" [formGroup]="form" (ngSubmit)="onSubmit()">
+			<div class="field">
+				<label for="chapter-title">Título do capítulo</label>
+				<input
+					id="chapter-title"
+					type="text"
+					formControlName="title"
+					placeholder="Ex.: Princípios Básicos de Abertura"
+				/>
+				@if (form.controls.title.touched && form.controls.title.invalid) {
+					<span class="field-error">Informe um título entre 3 e 255 caracteres.</span>
+				}
+			</div>
+
+			<div class="field">
+				<label for="chapter-description">Descrição (opcional)</label>
+				<textarea
+					id="chapter-description"
+					rows="3"
+					formControlName="description"
+					placeholder="Resumo dos conceitos ensinados neste capítulo..."
+				></textarea>
+				@if (form.controls.description.touched && form.controls.description.invalid) {
+					<span class="field-error">A descrição deve ter no máximo 2000 caracteres.</span>
+				}
+			</div>
+
+			<div class="field">
+				<label for="chapter-order">
+					Ordem de exibição
+					@if (!isEditMode) {
+						<span class="field-hint">(opcional — padrão: {{ nextOrder() }})</span>
+					}
+				</label>
+				<input
+					id="chapter-order"
+					type="number"
+					min="1"
+					formControlName="displayOrder"
+					[placeholder]="isEditMode ? 'Ordem atual' : 'Posição ' + nextOrder()"
+				/>
+				@if (form.controls.displayOrder.touched && form.controls.displayOrder.invalid) {
+					<span class="field-error">A ordem deve ser maior ou igual a 1.</span>
+				}
+			</div>
+
+			<footer class="modal-footer">
+				<button type="button" class="btn-outline" [disabled]="isSaving()" (click)="close.emit()">
+					Cancelar
+				</button>
+				<button type="submit" class="btn-primary" [disabled]="form.invalid || isSaving()">
+					@if (isSaving()) {
+						<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+						<span>Salvando...</span>
+					} @else {
+						<span>{{ isEditMode ? 'Salvar alterações' : 'Criar capítulo' }}</span>
+					}
+				</button>
+			</footer>
+		</form>
+	</div>
+</div>
