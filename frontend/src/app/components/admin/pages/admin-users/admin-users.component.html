@@ -1,0 +1,256 @@
+<section class="users-page">
+	<div class="summary-grid">
+		<div class="summary-card">
+			<span class="summary-label">Total de Contas</span>
+			<strong>{{ summary().total }}</strong>
+		</div>
+		<div class="summary-card">
+			<span class="summary-label">Ativos</span>
+			<strong class="text-success">{{ summary().active }}</strong>
+		</div>
+		<div class="summary-card">
+			<span class="summary-label">Bloqueados</span>
+			<strong class="text-warning">{{ summary().blocked }}</strong>
+		</div>
+		<div class="summary-card">
+			<span class="summary-label">Desativados</span>
+			<strong class="text-alert">{{ summary().inactive }}</strong>
+		</div>
+	</div>
+
+	<div class="toolbar">
+		<div class="search-box">
+			<i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+			<input
+				type="search"
+				placeholder="Buscar por nome, apelido ou email..."
+				[ngModel]="searchTerm()"
+				(ngModelChange)="onSearchChange($event)"
+				aria-label="Buscar usuários"
+			/>
+		</div>
+
+		<select
+			[ngModel]="roleFilter()"
+			(ngModelChange)="onRoleFilterChange($event)"
+			aria-label="Filtrar por role"
+		>
+			<option value="ALL">Todas as roles</option>
+			<option value="USER">USER</option>
+			<option value="ADMIN">ADMIN</option>
+		</select>
+
+		<select
+			[ngModel]="statusFilter()"
+			(ngModelChange)="onStatusFilterChange($event)"
+			aria-label="Filtrar por status"
+		>
+			<option value="ALL">Todos os status</option>
+			<option value="ACTIVE">Ativos</option>
+			<option value="BLOCKED">Bloqueados</option>
+			<option value="INACTIVE">Desativados</option>
+		</select>
+
+		@if (hasActiveFilters()) {
+			<button type="button" class="btn-outline" (click)="clearFilters()">Limpar filtros</button>
+		}
+
+		<button type="button" class="btn-refresh" [disabled]="isLoading()" (click)="loadUsers()">
+			<i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+			<span>Atualizar</span>
+		</button>
+	</div>
+
+	@if (isLoading()) {
+		<div class="state-box">
+			<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+			<p>Carregando usuários...</p>
+		</div>
+	} @else if (loadError()) {
+		<div class="state-box error">
+			<i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+			<p>{{ loadError() }}</p>
+			<button type="button" class="btn-refresh" (click)="loadUsers()">Tentar novamente</button>
+		</div>
+	} @else if (filteredUsers().length === 0) {
+		<div class="state-box">
+			<i class="fa-solid fa-users-slash" aria-hidden="true"></i>
+			<p>Nenhum usuário encontrado para os filtros informados.</p>
+			@if (hasActiveFilters()) {
+				<button type="button" class="btn-outline" (click)="clearFilters()">Limpar filtros</button>
+			}
+		</div>
+	} @else {
+		<div class="table-card">
+			<div class="table-wrapper">
+				<table>
+					<thead>
+						<tr>
+							<th>Usuário</th>
+							<th>Email</th>
+							<th>Role</th>
+							<th>Status</th>
+							<th class="actions-col">Ações</th>
+						</tr>
+					</thead>
+					<tbody>
+						@for (user of paginatedUsers(); track user.id) {
+							<tr [class.row-inactive]="!user.active">
+								<td>
+									<div class="user-cell">
+										<img [src]="avatarSrc(user)" alt="" class="table-avatar" />
+										<div>
+											<div class="user-nick">
+												{{ user.nickname }}
+												@if (isSelf(user)) {
+													<span class="self-tag">Você</span>
+												}
+											</div>
+											<div class="user-name">{{ user.name }}</div>
+										</div>
+									</div>
+								</td>
+								<td>{{ user.email }}</td>
+								<td>
+									<span class="badge" [class.badge-admin]="user.role === 'ADMIN'">
+										{{ user.role }}
+									</span>
+								</td>
+								<td>
+									<span class="badge" [class]="'status-' + getStatusKey(user)">
+										{{ getStatusLabel(user) }}
+									</span>
+								</td>
+								<td class="actions-cell">
+									<button
+										type="button"
+										class="action-btn"
+										title="Ver detalhes"
+										aria-label="Ver detalhes"
+										(click)="openDetails(user)"
+									>
+										<i class="fa-solid fa-eye" aria-hidden="true"></i>
+									</button>
+									<button
+										type="button"
+										class="action-btn"
+										title="Editar usuário"
+										aria-label="Editar usuário"
+										(click)="openEdit(user)"
+									>
+										<i class="fa-solid fa-pen" aria-hidden="true"></i>
+									</button>
+									<button
+										type="button"
+										class="action-btn"
+										title="Alterar role"
+										aria-label="Alterar role"
+										[disabled]="isSelf(user) || !user.active"
+										(click)="confirmToggleRole(user)"
+									>
+										<i class="fa-solid fa-user-shield" aria-hidden="true"></i>
+									</button>
+									<button
+										type="button"
+										class="action-btn"
+										[class.warning]="!user.blocked"
+										[title]="user.blocked ? 'Desbloquear conta' : 'Bloquear conta'"
+										[attr.aria-label]="user.blocked ? 'Desbloquear conta' : 'Bloquear conta'"
+										[disabled]="isSelf(user) || !user.active"
+										(click)="confirmToggleBlock(user)"
+									>
+										<i
+											class="fa-solid"
+											[class.fa-lock]="!user.blocked"
+											[class.fa-lock-open]="user.blocked"
+											aria-hidden="true"
+										></i>
+									</button>
+									<button
+										type="button"
+										class="action-btn"
+										[class.danger]="user.active"
+										[class.success]="!user.active"
+										[title]="user.active ? 'Desativar / excluir conta' : 'Reativar conta'"
+										[attr.aria-label]="
+											user.active ? 'Desativar / excluir conta' : 'Reativar conta'
+										"
+										[disabled]="isSelf(user)"
+										(click)="confirmToggleActive(user)"
+									>
+										<i
+											class="fa-solid"
+											[class.fa-user-slash]="user.active"
+											[class.fa-user-check]="!user.active"
+											aria-hidden="true"
+										></i>
+									</button>
+								</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+
+			<div class="pagination-bar">
+				<span class="range-info">{{ rangeLabel() }}</span>
+
+				<div class="pagination-controls">
+					<label class="page-size-label">
+						<span>Por página:</span>
+						<select
+							[ngModel]="pageSize()"
+							(ngModelChange)="onPageSizeChange($event)"
+							aria-label="Itens por página"
+						>
+							<option [ngValue]="5">5</option>
+							<option [ngValue]="8">8</option>
+							<option [ngValue]="15">15</option>
+						</select>
+					</label>
+
+					<button
+						type="button"
+						class="page-btn"
+						[disabled]="currentPage() <= 1"
+						(click)="prevPage()"
+					>
+						Anterior
+					</button>
+					<span class="page-indicator">Página {{ currentPage() }} de {{ totalPages() }}</span>
+					<button
+						type="button"
+						class="page-btn"
+						[disabled]="currentPage() >= totalPages()"
+						(click)="nextPage()"
+					>
+						Próxima
+					</button>
+				</div>
+			</div>
+		</div>
+	}
+</section>
+
+@if (selectedUser() && modalMode()) {
+	<app-admin-user-modal
+		[user]="selectedUser()!"
+		[mode]="modalMode()!"
+		[isSaving]="isActionBusy()"
+		(close)="closeModal()"
+		(switchToEdit)="switchToEdit()"
+		(save)="handleSaveUser($event)"
+	/>
+}
+
+@if (pendingConfirm()) {
+	<app-admin-confirm-dialog
+		[title]="pendingConfirm()!.title"
+		[message]="pendingConfirm()!.message"
+		[confirmLabel]="pendingConfirm()!.confirmLabel"
+		[variant]="pendingConfirm()!.variant"
+		[isBusy]="isActionBusy()"
+		(confirm)="executePendingConfirm()"
+		(cancel)="cancelPendingConfirm()"
+	/>
+}

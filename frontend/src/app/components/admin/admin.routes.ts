@@ -21,14 +21,12 @@ export const ADMIN_ROUTES: Routes = [
 			{
 				path: 'usuarios',
 				loadComponent: () =>
-					import('./pages/admin-section-placeholder/admin-section-placeholder.component').then(
-						(m) => m.AdminSectionPlaceholderComponent
+					import('./pages/admin-users/admin-users.component').then(
+						(m) => m.AdminUsersComponent
 					),
 				data: {
 					title: 'Usuários',
 					subtitle: 'Gerenciamento de contas, permissões e bloqueios',
-					icon: 'fa-users',
-					description: 'Gerencie contas de usuários, altere permissões e controle bloqueios nesta seção.',
 				},
 			},
 			{
