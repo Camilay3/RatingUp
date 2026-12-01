@@ -10,6 +10,7 @@ O workflow **CI** é executado automaticamente em eventos de `push` e `pull_requ
 
 - **`frontend-lint` (`Frontend lint (ESLint)`)**: executa `npm ci` e `npm run lint` na pasta `frontend/` com Node `22.12.0`.
 - **`backend-static-analysis` (`Backend static analysis (Checkstyle & SpotBugs)`)**: executa `./mvnw -B compile checkstyle:check spotbugs:check` na pasta `backend/` com Java `21` (Temurin).
+- **`backend-build` (`Backend build`)**: executa `./mvnw -B -ntp clean package -DskipTests` na pasta `backend/` com Java `21` (Temurin), sem depender de Docker, validando compilação e geração do JAR.
 - Demais jobs preservados no fluxo: `frontend-tests`, `backend-tests` e `robot-tests`.
 
 Qualquer violação classificada como **crítica** (`error` no ESLint/Checkstyle ou bug de severidade alta no SpotBugs) retorna código de saída diferente de zero e **interrompe o job/build automaticamente**.
