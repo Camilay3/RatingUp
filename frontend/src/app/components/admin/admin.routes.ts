@@ -65,15 +65,12 @@ export const ADMIN_ROUTES: Routes = [
 			{
 				path: 'licoes',
 				loadComponent: () =>
-					import('./pages/admin-section-placeholder/admin-section-placeholder.component').then(
-						(m) => m.AdminSectionPlaceholderComponent
+					import('./pages/admin-lessons/admin-lessons.component').then(
+						(m) => m.AdminLessonsComponent
 					),
 				data: {
 					title: 'Conteúdo das Lições',
 					subtitle: 'Editor de texto, tabuleiros de xadrez e questões',
-					icon: 'fa-chess-board',
-					description:
-						'Configure o conteúdo teórico, posições de tabuleiro e questões de múltipla escolha nesta seção.',
 				},
 			},
 			{ path: '**', redirectTo: 'dashboard' },
