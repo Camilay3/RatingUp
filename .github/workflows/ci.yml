@@ -1,12 +1,35 @@
-name: Integration Tests
+name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
-    branches: [main]
+    branches: [main, develop]
 
 jobs:
+  frontend-lint:
+    name: Frontend lint (ESLint)
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.12.0'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar dependências do frontend
+        working-directory: frontend
+        run: npm ci
+
+      - name: Rodar ESLint
+        working-directory: frontend
+        run: npm run lint
+
   frontend-tests:
     name: Frontend tests and coverage
     runs-on: ubuntu-22.04
@@ -99,6 +122,25 @@ jobs:
       - name: Para os containers
         if: always()
         run: docker compose down -v
+
+  backend-static-analysis:
+    name: Backend static analysis (Checkstyle & SpotBugs)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+          cache: "maven"
+
+      - name: Rodar Checkstyle e SpotBugs
+        working-directory: backend
+        run: ./mvnw -B compile checkstyle:check spotbugs:check
 
   backend-tests:
     name: Backend tests and build
