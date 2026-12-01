@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { IAdminChapter } from '../../../../interfaces/admin/IAdminChapter';
 import { AdminChapterService } from '../../../../services/admin/admin-chapter.service';
@@ -64,6 +65,7 @@ describe('AdminChaptersComponent', () => {
 		TestBed.configureTestingModule({
 			imports: [AdminChaptersComponent],
 			providers: [
+				provideRouter([]),
 				{ provide: AdminChapterService, useValue: adminChapterService },
 				{ provide: MatSnackBar, useValue: snackBar },
 			],
