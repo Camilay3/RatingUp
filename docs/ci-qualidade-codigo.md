@@ -9,6 +9,7 @@ Este documento descreve os checks de padronização e análise estática configu
 O workflow **CI** é executado automaticamente em eventos de `push` e `pull_request` para as branches `main` e `develop`, contendo os jobs de qualidade:
 
 - **`frontend-lint` (`Frontend lint (ESLint)`)**: executa `npm ci` e `npm run lint` na pasta `frontend/` com Node `22.12.0`.
+- **`frontend-build` (`Frontend build (production)`)**: executa `npm ci` e `npm run build -- --configuration=production` na pasta `frontend/` com Node `22.12.0`, validando a geração do bundle e descartando `dist/` ao final.
 - **`backend-static-analysis` (`Backend static analysis (Checkstyle & SpotBugs)`)**: executa `./mvnw -B compile checkstyle:check spotbugs:check` na pasta `backend/` com Java `21` (Temurin).
 - **`backend-build` (`Backend build`)**: executa `./mvnw -B -ntp clean package -DskipTests` na pasta `backend/` com Java `21` (Temurin), sem depender de Docker, validando compilação e geração do JAR.
 - Demais jobs preservados no fluxo: `frontend-tests`, `backend-tests` e `robot-tests`.

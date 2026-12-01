@@ -30,6 +30,50 @@ jobs:
         working-directory: frontend
         run: npm run lint
 
+  frontend-build:
+    name: Frontend build (production)
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.12.0'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar dependências do frontend
+        working-directory: frontend
+        run: npm ci
+
+      - name: Executar build de produção (Angular)
+        working-directory: frontend
+        run: npm run build -- --configuration=production
+
+      - name: Verificar e descartar artefato de build
+        working-directory: frontend
+        run: |
+          if [ ! -f dist/frontend/browser/index.html ]; then
+            echo "::error title=Artefato não gerado::Arquivo dist/frontend/browser/index.html não encontrado após o build."
+            exit 1
+          fi
+          du -sh dist/frontend
+          rm -rf dist
+
+      - name: Reportar falha no build de produção
+        if: failure()
+        run: |
+          echo "::error title=Falha no build de produção do frontend::O build Angular (ng build --configuration=production) falhou. Verifique os erros acima."
+          {
+            echo "### ❌ Falha no build de produção do frontend"
+            echo ""
+            echo "O comando \`npm run build -- --configuration=production\` falhou."
+            echo "Verifique os erros de compilação AOT, tipagem de templates ou budgets no log da etapa **Executar build de produção (Angular)**."
+          } >> "$GITHUB_STEP_SUMMARY"
+
   frontend-tests:
     name: Frontend tests and coverage
     runs-on: ubuntu-22.04
