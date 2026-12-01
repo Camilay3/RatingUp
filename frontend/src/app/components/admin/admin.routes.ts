@@ -32,14 +32,12 @@ export const ADMIN_ROUTES: Routes = [
 			{
 				path: 'capitulos',
 				loadComponent: () =>
-					import('./pages/admin-section-placeholder/admin-section-placeholder.component').then(
-						(m) => m.AdminSectionPlaceholderComponent
+					import('./pages/admin-chapters/admin-chapters.component').then(
+						(m) => m.AdminChaptersComponent
 					),
 				data: {
 					title: 'Capítulos',
 					subtitle: 'Estruturação e ordenação dos capítulos do curso',
-					icon: 'fa-book',
-					description: 'Crie, edite, exclua e reordene os capítulos do livro nesta seção.',
 				},
 			},
 			{

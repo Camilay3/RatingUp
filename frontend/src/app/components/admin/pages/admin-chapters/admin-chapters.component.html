@@ -1,0 +1,190 @@
+<section class="chapters-page">
+	<div class="summary-grid">
+		<div class="summary-card">
+			<span class="summary-label">Total de Capítulos</span>
+			<strong>{{ chapters().length }}</strong>
+		</div>
+		<div class="summary-card">
+			<span class="summary-label">Subtópicos Vinculados</span>
+			<strong class="accent-value">{{ totalSubtopics() }}</strong>
+		</div>
+		<div class="summary-card hint-card">
+			<span class="summary-label">Ordenação</span>
+			<p>
+				<i class="fa-solid fa-grip-vertical" aria-hidden="true"></i>
+				Arraste e solte os capítulos ou use as setas para reordenar o livro.
+			</p>
+		</div>
+	</div>
+
+	<div class="toolbar">
+		<div class="search-box">
+			<i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+			<input
+				type="search"
+				placeholder="Buscar capítulo por título ou descrição..."
+				[ngModel]="searchTerm()"
+				(ngModelChange)="searchTerm.set($event)"
+				aria-label="Buscar capítulos"
+			/>
+		</div>
+
+		<button type="button" class="btn-outline" [disabled]="isLoading()" (click)="loadChapters()">
+			<i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+			<span>Atualizar</span>
+		</button>
+
+		<button type="button" class="btn-primary" (click)="openCreate()">
+			<i class="fa-solid fa-plus" aria-hidden="true"></i>
+			<span>Novo capítulo</span>
+		</button>
+	</div>
+
+	@if (searchTerm().trim()) {
+		<p class="reorder-notice">
+			<i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+			Limpe a busca para reordenar os capítulos por drag-and-drop.
+		</p>
+	}
+
+	@if (isLoading()) {
+		<div class="state-box">
+			<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+			<p>Carregando capítulos...</p>
+		</div>
+	} @else if (loadError()) {
+		<div class="state-box error">
+			<i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+			<p>{{ loadError() }}</p>
+			<button type="button" class="btn-primary" (click)="loadChapters()">Tentar novamente</button>
+		</div>
+	} @else if (filteredChapters().length === 0) {
+		<div class="state-box">
+			<i class="fa-solid fa-book-open" aria-hidden="true"></i>
+			<p>
+				{{
+					searchTerm().trim()
+						? 'Nenhum capítulo encontrado para esta busca.'
+						: 'Nenhum capítulo cadastrado ainda.'
+				}}
+			</p>
+			@if (!searchTerm().trim()) {
+				<button type="button" class="btn-primary" (click)="openCreate()">
+					Criar primeiro capítulo
+				</button>
+			}
+		</div>
+	} @else {
+		<div class="chapters-list" [class.reordering]="isReordering()">
+			@for (chapter of filteredChapters(); track chapter.id; let idx = $index) {
+				<article
+					class="chapter-item"
+					[attr.draggable]="canReorder()"
+					[class.dragging]="draggedChapterId() === chapter.id"
+					[class.drag-over]="dragOverChapterId() === chapter.id"
+					(dragstart)="onDragStart(chapter.id, $event)"
+					(dragover)="onDragOver(chapter.id, $event)"
+					(drop)="onDrop(chapter.id, $event)"
+					(dragend)="onDragEnd()"
+				>
+					<div class="chapter-left">
+						<span
+							class="drag-handle"
+							[class.disabled]="!canReorder()"
+							title="Arraste para reordenar"
+						>
+							<i class="fa-solid fa-grip-vertical" aria-hidden="true"></i>
+						</span>
+
+						<span class="order-badge">#{{ chapter.displayOrder }}</span>
+
+						<div class="chapter-info">
+							<h3>{{ chapter.title }}</h3>
+							<p>{{ chapter.description || 'Sem descrição cadastrada.' }}</p>
+						</div>
+					</div>
+
+					<div class="chapter-right">
+						<span class="subtopics-pill">
+							<i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+							{{ chapter.subtopicsCount }}
+							{{ chapter.subtopicsCount === 1 ? 'subtópico' : 'subtópicos' }}
+						</span>
+
+						<div class="actions">
+							<button
+								type="button"
+								class="action-btn"
+								title="Mover para cima"
+								aria-label="Mover para cima"
+								[disabled]="!canReorder() || idx === 0"
+								(click)="moveChapter(chapter.id, -1)"
+							>
+								<i class="fa-solid fa-arrow-up" aria-hidden="true"></i>
+							</button>
+							<button
+								type="button"
+								class="action-btn"
+								title="Mover para baixo"
+								aria-label="Mover para baixo"
+								[disabled]="!canReorder() || idx === filteredChapters().length - 1"
+								(click)="moveChapter(chapter.id, 1)"
+							>
+								<i class="fa-solid fa-arrow-down" aria-hidden="true"></i>
+							</button>
+							<button
+								type="button"
+								class="action-btn"
+								title="Editar capítulo"
+								aria-label="Editar capítulo"
+								(click)="openEdit(chapter)"
+							>
+								<i class="fa-solid fa-pen" aria-hidden="true"></i>
+							</button>
+							<button
+								type="button"
+								class="action-btn danger"
+								[title]="
+									chapter.subtopicsCount > 0
+										? 'Remova os subtópicos vinculados antes de excluir'
+										: 'Excluir capítulo'
+								"
+								aria-label="Excluir capítulo"
+								[disabled]="chapter.subtopicsCount > 0"
+								(click)="confirmDelete(chapter)"
+							>
+								<i class="fa-solid fa-trash" aria-hidden="true"></i>
+							</button>
+						</div>
+					</div>
+				</article>
+			}
+		</div>
+	}
+</section>
+
+@if (showFormModal()) {
+	<app-admin-chapter-modal
+		[chapter]="editingChapter()"
+		[nextOrder]="nextOrder()"
+		[isSaving]="isSaving()"
+		(close)="closeFormModal()"
+		(save)="handleSaveChapter($event)"
+	/>
+}
+
+@if (chapterToDelete()) {
+	<app-admin-confirm-dialog
+		title="Excluir capítulo"
+		[message]="
+			'Tem certeza que deseja excluir o capítulo \"' +
+			chapterToDelete()!.title +
+			'\"? A ordem dos demais capítulos será ajustada automaticamente.'
+		"
+		confirmLabel="Excluir capítulo"
+		variant="danger"
+		[isBusy]="isSaving()"
+		(confirm)="executeDelete()"
+		(cancel)="cancelDelete()"
+	/>
+}
