@@ -48,6 +48,7 @@
 		@if (myRatingChange !== null) {
 		<p class="status">Rating: {{ myRatingChange > 0 ? '+' : '' }}{{ myRatingChange }}</p>
 		}
+		<app-achievements-unlocked />
 		<div class="status">
 			<button class="small" (click)="voltar()">Voltar ao lobby</button>
 			<button class="small outline" routerLink="/perfil">Perfil</button>

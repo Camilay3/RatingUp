@@ -1,0 +1,148 @@
+:host {
+	display: block;
+}
+
+.achievements {
+	color: var(--primary);
+
+	&__header {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		margin-bottom: 8px;
+
+		h2 {
+			margin: 0;
+			color: var(--primary);
+		}
+	}
+
+	&__count {
+		font-weight: 600;
+		color: var(--primary);
+		opacity: 0.8;
+	}
+
+	&__bar {
+		height: 8px;
+		border-radius: 999px;
+		background: color-mix(in srgb, var(--primary) 18%, transparent);
+		overflow: hidden;
+		margin-bottom: 20px;
+	}
+
+	&__bar-fill {
+		height: 100%;
+		border-radius: 999px;
+		background: var(--primary);
+		transition: width 0.4s ease;
+	}
+
+	&__grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+		gap: 12px;
+	}
+
+	&__state {
+		color: var(--primary);
+		opacity: 0.7;
+	}
+}
+
+.card {
+	display: flex;
+	gap: 12px;
+	padding: 14px;
+	border-radius: 12px;
+	color: var(--primary);
+	background: var(--white);
+	border: 1px solid #c8963e;
+	transition: transform 0.15s ease, box-shadow 0.15s ease;
+
+	&:hover {
+		transform: translateY(-2px);
+		box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+	}
+
+	&--locked {
+		opacity: 0.7;
+		filter: grayscale(1);
+		background: color-mix(in srgb, var(--primary) 6%, var(--white));
+		border-color: color-mix(in srgb, var(--primary) 25%, transparent);
+
+		&:hover {
+			transform: none;
+			box-shadow: none;
+		}
+	}
+
+	&__icon {
+		flex: 0 0 48px;
+		height: 48px;
+		display: grid;
+		place-items: center;
+		font-size: 28px;
+	}
+
+	&__body {
+		min-width: 0;
+		flex: 1;
+
+		h3 {
+			margin: 0 0 4px;
+			font-size: 1rem;
+			color: var(--primary);
+		}
+
+		p {
+			margin: 0;
+			font-size: 0.85rem;
+			color: var(--primary);
+			opacity: 0.85;
+		}
+
+		small {
+			display: block;
+			margin-top: 6px;
+			color: var(--primary);
+			opacity: 0.7;
+		}
+	}
+
+	&__progress {
+		height: 6px;
+		margin-top: 8px;
+		border-radius: 999px;
+		background: color-mix(in srgb, var(--primary) 18%, transparent);
+		overflow: hidden;
+	}
+
+	&__progress-fill {
+		height: 100%;
+		border-radius: 999px;
+		background: var(--primary);
+		transition: width 0.4s ease;
+	}
+
+	&__rewards {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		margin-top: 8px;
+	}
+
+	.chip {
+		padding: 2px 8px;
+		border-radius: 999px;
+		font-size: 0.75rem;
+		color: var(--primary);
+		background: color-mix(in srgb, #c8963e 22%, var(--white));
+	}
+}
+
+@media (max-width: 600px) {
+	.achievements__grid {
+		grid-template-columns: 1fr;
+	}
+}

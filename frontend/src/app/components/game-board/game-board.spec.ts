@@ -65,6 +65,7 @@ const timeoutEvent = (over: Record<string, any> = {}) =>
 		...over,
 	});
 
+
 describe('GameBoard', () => {
 	let cg: { set: jest.Mock; destroy: jest.Mock; cancelPremove: jest.Mock; state: { pieces: Map<string, any> } };
 	let events$: Subject<any>;
@@ -74,6 +75,7 @@ describe('GameBoard', () => {
 	let router: { navigateByUrl: jest.Mock };
 	let dialog: { open: jest.Mock };
 	let cdr: { detectChanges: jest.Mock };
+	let notifier: { clear: jest.Mock; init: jest.Mock; checkNewUnlocks: jest.Mock };
 	let component: GameBoard;
 
 	const config = () => (Chessground as unknown as jest.Mock).mock.calls.at(-1)?.[1];
@@ -97,6 +99,11 @@ describe('GameBoard', () => {
 		router = { navigateByUrl: jest.fn() };
 		dialog = { open: jest.fn().mockReturnValue({ afterClosed: () => of('q') }) };
 		cdr = { detectChanges: jest.fn() };
+		notifier = {
+			clear: jest.fn(),
+			init: jest.fn(),
+			checkNewUnlocks: jest.fn().mockResolvedValue(0),
+		};
 
 		component = new GameBoard(
 			{ snapshot: { paramMap: { get: () => '5' } } } as any,
@@ -108,6 +115,7 @@ describe('GameBoard', () => {
 			cdr as any,
 			{ onDestroy: jest.fn(() => jest.fn()) } as any,
 			new TimeControlService(),
+			notifier as any,
 		);
 		component.boardRef = { nativeElement: document.createElement('div') } as any;
 	});
@@ -260,6 +268,7 @@ describe('GameBoard', () => {
 			expect(component.opponentRating).toBe(1241);
 			expect(component.myRatingChange).toBe(9);
 			expect(component.opponentRatingChange).toBe(-9);
+			expect(notifier.checkNewUnlocks).toHaveBeenCalledTimes(1);
 		});
 
 		it('fetches the final state when the finishing event has no rating change', async () => {
@@ -436,6 +445,7 @@ describe('GameBoard', () => {
 			expect(component.resultText).toBe('Você desistiu da partida');
 			expect(component.myRatingChange).toBe(-10);
 			expect(component.isResigning).toBe(false);
+			expect(notifier.checkNewUnlocks).toHaveBeenCalledTimes(1);
 		});
 
 		it('does nothing when the confirmation is dismissed', async () => {
@@ -551,6 +561,7 @@ describe('GameBoard', () => {
 			expect(component.resultText).toBe('Tempo esgotado: você perdeu');
 			expect(component.moves).toHaveLength(0);
 			expect(cg.set).toHaveBeenCalledWith(expect.objectContaining({ fen: 'fen1' }));
+			expect(notifier.checkNewUnlocks).toHaveBeenCalledTimes(1);
 		});
 	});
 
@@ -630,6 +641,14 @@ describe('GameBoard', () => {
 			expect(component.whiteTimeMs).toBe(0);
 			expect(component.resultText).toBe('Tempo esgotado: você perdeu');
 			expect(component.myRatingChange).toBe(-8);
+
+			// o relógio parou; só resta o timer da segunda consulta de conquistas
+			expect(notifier.checkNewUnlocks).toHaveBeenCalledTimes(1);
+			expect(jest.getTimerCount()).toBe(1);
+
+			await jest.advanceTimersByTimeAsync(2000);
+
+			expect(notifier.checkNewUnlocks).toHaveBeenCalledTimes(2);
 			expect(jest.getTimerCount()).toBe(0);
 		});
 
@@ -685,6 +704,90 @@ describe('GameBoard', () => {
 			await jest.advanceTimersByTimeAsync(1000);
 			expect(gameService['claimTimeout']).toHaveBeenCalledTimes(2);
 			expect(component.gameStatus).toBe('FINISHED');
+		});
+	});
+
+	describe('achievements', () => {
+		beforeEach(() => jest.useFakeTimers());
+
+		it('clears the queue and takes a snapshot when the screen opens', async () => {
+			await component.ngOnInit();
+
+			expect(notifier.clear).toHaveBeenCalledTimes(1);
+			expect(notifier.init).toHaveBeenCalledTimes(1);
+			expect(notifier.checkNewUnlocks).not.toHaveBeenCalled();
+		});
+
+		it('does not check on a normal move', async () => {
+			await component.ngOnInit();
+
+			events$.next(event());
+
+			expect(notifier.checkNewUnlocks).not.toHaveBeenCalled();
+		});
+
+		it('checks only once when the finish event arrives twice (REST + WebSocket)', async () => {
+			await component.ngOnInit();
+
+			events$.next(timeoutEvent());
+			events$.next(timeoutEvent());
+
+			expect(notifier.checkNewUnlocks).toHaveBeenCalledTimes(1);
+		});
+
+		it('checks again after 2s to cover a late calculation on the server', async () => {
+			await component.ngOnInit();
+
+			events$.next(timeoutEvent());
+			expect(notifier.checkNewUnlocks).toHaveBeenCalledTimes(1);
+
+			await jest.advanceTimersByTimeAsync(2000);
+
+			expect(notifier.checkNewUnlocks).toHaveBeenCalledTimes(2);
+			expect(jest.getTimerCount()).toBe(0);
+		});
+
+		it('cancels the second check when the screen is destroyed', async () => {
+			await component.ngOnInit();
+			events$.next(timeoutEvent());
+
+			component.ngOnDestroy();
+			await jest.advanceTimersByTimeAsync(2000);
+
+			expect(notifier.checkNewUnlocks).toHaveBeenCalledTimes(1);
+		});
+
+		it('checks when the game ended while the socket was down', async () => {
+			await component.ngOnInit();
+			gameService['getGame'].mockResolvedValue(state({
+				gameStatus: 'FINISHED', result: 'BLACK_WINS', endReason: 'TIMEOUT', myRatingChange: -8,
+			}));
+
+			await socket.connect.mock.calls[0][1]();
+
+			expect(component.gameStatus).toBe('FINISHED');
+			expect(notifier.checkNewUnlocks).toHaveBeenCalledTimes(1);
+		});
+
+		it('does not check when opening a game that was already finished', async () => {
+			gameService['getGame'].mockResolvedValue(state({
+				gameStatus: 'FINISHED', result: 'WHITE_WINS', endReason: 'CHECKMATE', myRatingChange: 9,
+			}));
+			await component.ngOnInit();
+
+			await socket.connect.mock.calls[0][1]();
+
+			expect(notifier.checkNewUnlocks).not.toHaveBeenCalled();
+		});
+
+		it('does not check when a game that never started gets finished', async () => {
+			gameService['getGame'].mockResolvedValue(state({ gameStatus: 'WAITING' }));
+			await component.ngOnInit();
+			gameService['getGame'].mockResolvedValue(state({ gameStatus: 'FINISHED' }));
+
+			await socket.connect.mock.calls[0][1]();
+
+			expect(notifier.checkNewUnlocks).not.toHaveBeenCalled();
 		});
 	});
 });
