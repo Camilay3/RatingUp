@@ -63,6 +63,21 @@ describe('Lobby', () => {
 			createGame: jest.fn().mockResolvedValue({ gameId: 7 }),
 			joinGame: jest.fn().mockResolvedValue({ gameId: 1 }),
 			cancelGame: jest.fn().mockResolvedValue(undefined),
+			getHistory: jest.fn().mockResolvedValue({
+				content: [{
+					gameId: 30, opponentId: 2, opponentNickname: 'bob', myColor: 'WHITE', result: 'WHITE_WINS',
+					endReason: 'CHECKMATE', timeControlCategory: 'BLITZ', initialTimeSeconds: 300, incrementSeconds: 0,
+					myRatingBefore: 400, myRatingChange: 12, moveNumber: 20, startedAt: null, finishedAt: null,
+				}],
+				totalElements: 12, totalPages: 3, number: 0,
+			}),
+			getRanking: jest.fn().mockResolvedValue({
+				content: [{
+					rank: 1, userId: 9, nickname: 'Ada', avatarUrl: null, rating: 1500, gamesPlayed: 5,
+					wins: 4, losses: 1, draws: 0, skillLevel: 'ADVANCED',
+				}],
+				totalElements: 1, totalPages: 1, number: 0,
+			}),
 		};
 
 		matchmakingService = {
@@ -289,6 +304,63 @@ describe('Lobby', () => {
 		expect(blitzRow.textContent).toContain('Performance: 1400');
 
 		fixture.destroy();
+	});
+
+	describe('history and ranking', () => {
+		it('loads the history and the ranking on init', async () => {
+			await component.carregarHistorico();
+			await component.carregarRanking();
+
+			expect(gameService['getHistory']).toHaveBeenCalledWith(null, 0);
+			expect(gameService['getRanking']).toHaveBeenCalledWith('RAPID', 0);
+			expect(component.history).toHaveLength(1);
+			expect(component.historyTotalPages).toBe(3);
+			expect(component.leaderboard[0].nickname).toBe('Ada');
+			expect(component.isLoadingHistory).toBe(false);
+			expect(component.isLoadingLeaderboard).toBe(false);
+		});
+
+		it('resets to the first page when the category changes', async () => {
+			await component.mudarCategoriaHistorico('BLITZ');
+			expect(gameService['getHistory']).toHaveBeenLastCalledWith('BLITZ', 0);
+
+			await component.mudarCategoriaRanking('BULLET');
+			expect(gameService['getRanking']).toHaveBeenLastCalledWith('BULLET', 0);
+
+			await component.carregarHistorico(2);
+			expect(gameService['getHistory']).toHaveBeenLastCalledWith('BLITZ', 2);
+		});
+
+		it('flags errors and recovers on retry', async () => {
+			gameService['getHistory'].mockRejectedValueOnce(new Error('offline'));
+			gameService['getRanking'].mockRejectedValueOnce(new Error('offline'));
+
+			await component.carregarHistorico();
+			await component.carregarRanking();
+			expect(component.historyError).toBe(true);
+			expect(component.leaderboardError).toBe(true);
+			expect(component.isLoadingHistory).toBe(false);
+
+			await component.carregarHistorico();
+			await component.carregarRanking();
+			expect(component.historyError).toBe(false);
+			expect(component.leaderboardError).toBe(false);
+		});
+
+		it('renders both panels below the ratings', async () => {
+			const fixture = TestBed.createComponent(Lobby);
+			fixture.detectChanges();
+			await new Promise(resolve => setTimeout(resolve));
+			fixture.detectChanges();
+
+			const el: HTMLElement = fixture.nativeElement;
+			const sections = Array.from(el.querySelectorAll('.estatisticas'));
+			expect(sections).toHaveLength(3);
+			expect(sections[0].querySelector('app-ratings-panel')).not.toBeNull();
+			expect(sections[1].querySelector('app-history-panel .card')).not.toBeNull();
+			expect(sections[2].querySelector('app-leaderboard-panel .card')).not.toBeNull();
+			fixture.destroy();
+		});
 	});
 
 	describe('matchmaking queue flow', () => {
