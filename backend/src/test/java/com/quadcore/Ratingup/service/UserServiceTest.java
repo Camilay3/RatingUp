@@ -152,6 +152,28 @@ class UserServiceTest {
     }
 
     @Test
+    void loginUser_ShouldThrowUnauthorized_WhenAccountIsInactive() {
+        user.setActive(false);
+        when(userRepository.findByEmail(anyString())).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches(anyString(), anyString())).thenReturn(true);
+
+        assertThatThrownBy(() -> userService.loginUser("test@test.com", "hashed_password"))
+                .isInstanceOf(com.quadcore.Ratingup.exception.UnauthorizedOperationException.class)
+                .hasMessageContaining("Conta desativada");
+    }
+
+    @Test
+    void loginUser_ShouldThrowUnauthorized_WhenAccountIsBlocked() {
+        user.setBlocked(true);
+        when(userRepository.findByEmail(anyString())).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches(anyString(), anyString())).thenReturn(true);
+
+        assertThatThrownBy(() -> userService.loginUser("test@test.com", "hashed_password"))
+                .isInstanceOf(com.quadcore.Ratingup.exception.UnauthorizedOperationException.class)
+                .hasMessageContaining("Conta bloqueada");
+    }
+
+    @Test
     void loginUser_ShouldThrowRuntimeException_WhenPasswordIsIncorrect() {
         when(userRepository.findByEmail(anyString())).thenReturn(Optional.of(user));
         when(passwordEncoder.matches(anyString(), anyString())).thenReturn(false);

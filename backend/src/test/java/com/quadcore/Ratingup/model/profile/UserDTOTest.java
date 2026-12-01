@@ -5,6 +5,7 @@ import com.quadcore.Ratingup.dto.profile.ProfileUpdateRequestDTO;
 import com.quadcore.Ratingup.enums.Roles;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -17,6 +18,10 @@ public class UserDTOTest {
         assertTrue(user.isAccountNonLocked());
         assertTrue(user.isCredentialsNonExpired());
         assertTrue(user.isEnabled());
+        user.setBlocked(true);
+        assertFalse(user.isAccountNonLocked());
+        user.setActive(false);
+        assertFalse(user.isEnabled());
         user.setRole(Roles.USER);
         assertEquals(1, user.getAuthorities().size());
         user.setEmail("test@test.com");

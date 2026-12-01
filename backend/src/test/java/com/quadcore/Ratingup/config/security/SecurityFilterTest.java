@@ -111,4 +111,46 @@ public class SecurityFilterTest {
         assertNull(SecurityContextHolder.getContext().getAuthentication());
         verify(filterChain, times(1)).doFilter(request, response);
     }
+
+    @Test
+    @DisplayName("Should not authenticate when user is inactive")
+    void testDoFilterInternal_InactiveUser() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        User user = new User();
+        user.setEmail("inactive@test.com");
+        user.setRole(Roles.USER);
+        user.setActive(false);
+
+        when(tokenCookieService.recoverToken(request)).thenReturn("valid-token");
+        when(tokenService.getLoginSubject("valid-token")).thenReturn("inactive@test.com");
+        when(repository.findByEmail("inactive@test.com")).thenReturn(Optional.of(user));
+
+        securityFilter.doFilterInternal(request, response, filterChain);
+
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+        verify(filterChain, times(1)).doFilter(request, response);
+    }
+
+    @Test
+    @DisplayName("Should not authenticate when user is blocked")
+    void testDoFilterInternal_BlockedUser() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        User user = new User();
+        user.setEmail("blocked@test.com");
+        user.setRole(Roles.USER);
+        user.setBlocked(true);
+
+        when(tokenCookieService.recoverToken(request)).thenReturn("valid-token");
+        when(tokenService.getLoginSubject("valid-token")).thenReturn("blocked@test.com");
+        when(repository.findByEmail("blocked@test.com")).thenReturn(Optional.of(user));
+
+        securityFilter.doFilterInternal(request, response, filterChain);
+
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+        verify(filterChain, times(1)).doFilter(request, response);
+    }
 }
