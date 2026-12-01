@@ -14,6 +14,8 @@ export class PlayerInfoComponent {
 	active = input<boolean>(false);
 	change = input<number | null>(null);
 	timeMs = input<number | null>(null);
+	disconnected = input<boolean>(false);
+	materialAdvantage = input<number>(0);
 
 	readonly clockText = computed(() => formatClock(this.timeMs()));
 	readonly lowTime = computed(() => {

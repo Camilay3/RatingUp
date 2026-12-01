@@ -6,7 +6,9 @@
 			[color]="opponentColor"
 			[active]="gameStatus === 'IN_PROGRESS' && !isMyTurn"
 			[change]="opponentRatingChange"
-			[timeMs]="opponentTimeMs" />
+			[timeMs]="opponentTimeMs"
+			[disconnected]="opponentDisconnected && gameStatus === 'IN_PROGRESS'"
+			[materialAdvantage]="opponentMaterialAdvantage" />
 
 		<div #board class="chess-board"></div>
 
@@ -16,7 +18,8 @@
 			[color]="myColor"
 			[active]="isMyTurn"
 			[change]="myRatingChange"
-			[timeMs]="myTimeMs" />
+			[timeMs]="myTimeMs"
+			[materialAdvantage]="myMaterialAdvantage" />
 	</div>
 
 	<div class="chat-jogadas">
@@ -38,6 +41,24 @@
 		</p>
 		}
 
+		@if (connectionState === 'RECONNECTING' || connectionState === 'ERROR') {
+		<p class="status alerta-conexao" role="status">
+			<i class="fa-solid fa-wifi" aria-hidden="true"></i>
+			{{
+				connectionState === 'RECONNECTING'
+					? 'Conexão perdida — reconectando ao tabuleiro...'
+					: 'Instabilidade na conexão em tempo real.'
+			}}
+		</p>
+		}
+
+		@if (opponentDisconnected && gameStatus === 'IN_PROGRESS') {
+		<p class="status alerta-desconexao" role="status">
+			<i class="fa-solid fa-plug-circle-exclamation" aria-hidden="true"></i>
+			Adversário desconectado ({{ opponentReconnectSeconds ?? 60 }}s para retorno).
+		</p>
+		}
+
 		@if (gameStatus === 'WAITING') {
 		<p class="status">Aguardando um adversário entrar...</p>
 		<div class="status">
@@ -54,7 +75,12 @@
 			<button class="small outline" routerLink="/perfil">Perfil</button>
 		</div>
 		} @else {
-		<p class="status">{{ isMyTurn ? 'Sua vez' : 'Vez do adversário' }}</p>
+		<p class="status turno-banner" [class.meu-turno]="isMyTurn">
+			{{ isMyTurn ? 'Sua vez' : 'Vez do adversário' }}
+			@if (boardStatus === 'CHECK') {
+			<span class="badge-xeque">Xeque!</span>
+			}
+		</p>
 		<div class="status">
 			<button class="small outline resign" [disabled]="isResigning" (click)="desistir()">
 				<i class="fa-solid fa-flag"></i> Desistir

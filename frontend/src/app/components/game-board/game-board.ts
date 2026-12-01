@@ -17,7 +17,7 @@ import { GameEndReason, GameResult, IGameEvent } from '../../interfaces/chess/IG
 import { IGameState } from '../../interfaces/chess/IGameState';
 import { TimeControlService } from '../../services/chess/time-control.service';
 import { GameService } from '../../services/game/game.service';
-import { GameSocketService } from '../../services/game/game-socket.service';
+import { GameSocketService, SocketConnectionState } from '../../services/game/game-socket.service';
 import { AuthService } from '../../services/user/auth.service';
 import { PromotionSelectorComponent } from '../modais/promotion-selector/promotion-selector.component';
 import { PlayerInfoComponent } from '../player-info/player-info.component';
@@ -65,12 +65,18 @@ export class GameBoard implements OnInit, OnDestroy {
 	whiteTimeMs: number | null = null;
 	blackTimeMs: number | null = null;
 
-	// resultado
+	// resultado e presença/conexão
 	result: GameResult | null = null;
 	endReason: GameEndReason | null = null;
+	connectionState: SocketConnectionState = 'CONNECTED';
+	opponentDisconnected = false;
+	opponentReconnectSeconds: number | null = null;
+	myMaterialAdvantage = 0;
+	opponentMaterialAdvantage = 0;
 
 	private achievementsChecked = false;
 	private achievementsRetry?: ReturnType<typeof setTimeout>;
+	private opponentDisconnectTimer?: ReturnType<typeof setInterval>;
 
 
 	private cg: any;
@@ -130,6 +136,9 @@ export class GameBoard implements OnInit, OnDestroy {
 		if (this.endReason === 'RESIGNATION') {
 			return iWon ? 'O adversário desistiu: você venceu!' : 'Você desistiu da partida';
 		}
+		if (this.endReason === 'ABANDONMENT') {
+			return iWon ? 'O adversário abandonou a partida: você venceu!' : 'Partida encerrada por abandono';
+		}
 		if (this.result) {
 			return iWon ? 'Xeque-mate: você venceu!' : 'Xeque-mate: você perdeu';
 		}
@@ -177,6 +186,13 @@ export class GameBoard implements OnInit, OnDestroy {
 			.pipe(takeUntilDestroyed(this.destroyRef))
 			.subscribe(event => this.apply(event));
 
+		this.socket.connectionState$
+			?.pipe(takeUntilDestroyed(this.destroyRef))
+			.subscribe((state) => {
+				this.connectionState = state;
+				this.cdr.detectChanges();
+			});
+
 		this.socket.connect(this.gameId, () => this.sync());
 		this.isLoading = false;
 		this.cdr.detectChanges();
@@ -184,6 +200,7 @@ export class GameBoard implements OnInit, OnDestroy {
 
 	ngOnDestroy() {
 		this.stopClock();
+		this.clearOpponentDisconnect();
 		clearTimeout(this.achievementsRetry);
 		this.socket.disconnect();
 		this.cg?.destroy();
@@ -283,10 +300,26 @@ export class GameBoard implements OnInit, OnDestroy {
 			return;
 		}
 
-		// RESIGNED/TIMEOUT repetem o moveNumber do último lance: precisam vir ANTES do guard abaixo
-		if (e.type === 'RESIGNED' || e.type === 'TIMEOUT') {
+		if (e.type === 'PLAYER_DISCONNECTED') {
+			if (e.affectedSide === this.opponentColor.toUpperCase()) {
+				this.startOpponentDisconnectCountdown(e.reconnectGraceSeconds ?? 60);
+			}
+			return;
+		}
+
+		if (e.type === 'PLAYER_RECONNECTED') {
+			if (e.affectedSide === this.opponentColor.toUpperCase()) {
+				this.clearOpponentDisconnect();
+			}
+			return;
+		}
+
+		// RESIGNED/TIMEOUT/ABANDONED repetem o moveNumber do último lance: precisam vir ANTES do guard abaixo
+		if (e.type === 'RESIGNED' || e.type === 'TIMEOUT' || e.type === 'ABANDONED') {
+			this.clearOpponentDisconnect();
 			this.currentFen = e.fen;
 			this.setClocks(e.whiteTimeMs, e.blackTimeMs);
+			this.updateMaterialScores(e.fen);
 			this.onFinished(e);
 			this.refreshBoard(e.fen);
 			return;
@@ -301,6 +334,7 @@ export class GameBoard implements OnInit, OnDestroy {
 		this.gameStatus = e.gameStatus;
 		this.boardStatus = e.boardStatus;
 		this.setClocks(e.whiteTimeMs, e.blackTimeMs);
+		this.updateMaterialScores(e.fen);
 
 		this.moves = [
 			...this.moves,
@@ -313,6 +347,7 @@ export class GameBoard implements OnInit, OnDestroy {
 	}
 
 	private onFinished(e: IGameEvent) {
+		this.clearOpponentDisconnect();
 		this.gameStatus = 'FINISHED';
 		this.turn = e.turn;
 		this.boardStatus = e.boardStatus;
@@ -429,12 +464,80 @@ export class GameBoard implements OnInit, OnDestroy {
 		this.incrementSeconds = s.incrementSeconds;
 
 		this.setClocks(s.whiteTimeMs, s.blackTimeMs);
-		if (s.gameStatus === 'IN_PROGRESS') this.startClock();
-		else this.stopClock();
+		this.updateMaterialScores(s.fen);
+		if (s.movesPlayed?.length && this.moves.length < s.movesPlayed.length) {
+			this.moves = s.movesPlayed.map((uci, idx) => ({
+				from: uci.slice(0, 2),
+				to: uci.slice(2, 4),
+				mine: (idx % 2 === 0) === (this.myColor === 'white'),
+			}));
+		}
+
+		if (s.gameStatus === 'IN_PROGRESS') {
+			this.startClock();
+			if (s.opponentDisconnected) {
+				this.startOpponentDisconnectCountdown(s.opponentReconnectRemainingSeconds ?? 60);
+			} else {
+				this.clearOpponentDisconnect();
+			}
+		} else {
+			this.stopClock();
+			this.clearOpponentDisconnect();
+		}
 
 		// partida encerrada: os ratings do servidor já incluem a variação
 		this.ratingsSettled = s.gameStatus === 'FINISHED';
 		if (this.ratingsSettled) this.myRatingChange = s.myRatingChange;
+	}
+
+	private startOpponentDisconnectCountdown(seconds: number) {
+		this.clearOpponentDisconnect();
+		this.opponentDisconnected = true;
+		this.opponentReconnectSeconds = Math.max(0, Math.ceil(seconds));
+		this.opponentDisconnectTimer = setInterval(() => {
+			if (this.opponentReconnectSeconds == null || this.opponentReconnectSeconds <= 0) {
+				clearInterval(this.opponentDisconnectTimer);
+				this.opponentDisconnectTimer = undefined;
+				return;
+			}
+			this.opponentReconnectSeconds--;
+			this.cdr.detectChanges();
+		}, 1000);
+		this.cdr.detectChanges();
+	}
+
+	private clearOpponentDisconnect() {
+		clearInterval(this.opponentDisconnectTimer);
+		this.opponentDisconnectTimer = undefined;
+		if (this.opponentDisconnected || this.opponentReconnectSeconds !== null) {
+			this.opponentDisconnected = false;
+			this.opponentReconnectSeconds = null;
+			this.cdr.detectChanges();
+		}
+	}
+
+	private updateMaterialScores(fen: string) {
+		const boardPart = (fen || '').split(' ')[0];
+		if (!boardPart.includes('/')) {
+			this.myMaterialAdvantage = 0;
+			this.opponentMaterialAdvantage = 0;
+			return;
+		}
+
+		const weights: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9 };
+		let white = 0;
+		let black = 0;
+		for (const ch of boardPart) {
+			const weight = weights[ch.toLowerCase()];
+			if (!weight) continue;
+			if (ch >= 'A' && ch <= 'Z') white += weight;
+			else black += weight;
+		}
+
+		const whiteBalance = white - black;
+		const myBalance = this.myColor === 'white' ? whiteBalance : -whiteBalance;
+		this.myMaterialAdvantage = Math.max(0, myBalance);
+		this.opponentMaterialAdvantage = Math.max(0, -myBalance);
 	}
 
 	private refreshBoard(fen: string, lastMove?: [string, string]) {

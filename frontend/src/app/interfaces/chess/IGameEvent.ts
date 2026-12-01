@@ -1,6 +1,19 @@
-export type GameEventType = 'STARTED' | 'MOVE' | 'RESIGNED' | 'TIMEOUT';
+export type GameEventType =
+	| 'STARTED'
+	| 'MOVE'
+	| 'RESIGNED'
+	| 'TIMEOUT'
+	| 'PLAYER_DISCONNECTED'
+	| 'PLAYER_RECONNECTED'
+	| 'ABANDONED';
 export type GameResult = 'WHITE_WINS' | 'BLACK_WINS' | 'DRAW';
-export type GameEndReason = 'CHECKMATE' | 'RESIGNATION' | 'DRAW_BY_RULE' | 'TIMEOUT';
+export type GameEndReason =
+	| 'CHECKMATE'
+	| 'RESIGNATION'
+	| 'DRAW_BY_RULE'
+	| 'TIMEOUT'
+	| 'ABANDONMENT'
+	| 'DRAW_AGREEMENT';
 
 export interface IGameEvent {
 	type: GameEventType;
@@ -18,4 +31,6 @@ export interface IGameEvent {
 	blackRatingChange: number | null;
 	whiteTimeMs: number;
 	blackTimeMs: number;
+	affectedSide?: 'WHITE' | 'BLACK' | null;
+	reconnectGraceSeconds?: number | null;
 }

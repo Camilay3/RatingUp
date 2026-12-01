@@ -10,9 +10,31 @@
 	border-color: var(--accent);
 	box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent);
 }
+.jogador.desconectado {
+	border-color: color-mix(in srgb, var(--alert) 65%, transparent);
+}
 .peca { width: 0.9rem; height: 0.9rem; border-radius: 50%; background: var(--neutral); flex-shrink: 0; border: 1px solid var(--neutral); }
 .peca.branca { background: var(--white); }
 .nome { color: var(--primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.badge-offline {
+	padding: 0.08rem 0.4rem;
+	border-radius: 999px;
+	font-size: 0.68rem;
+	font-weight: 800;
+	text-transform: uppercase;
+	background: var(--alert);
+	color: var(--white);
+	flex-shrink: 0;
+}
+.material-score {
+	padding: 0.08rem 0.4rem;
+	border-radius: 0.35rem;
+	font-size: 0.75rem;
+	font-weight: 900;
+	background: color-mix(in srgb, var(--accent) 26%, var(--secondary));
+	color: var(--primary);
+	flex-shrink: 0;
+}
 .rating { margin-left: auto; font-weight: 900; color: var(--textColor); }
 .delta { font-weight: 900; font-size: 0.85rem; color: var(--textColor); }
 .delta.positivo { color: var(--success); }

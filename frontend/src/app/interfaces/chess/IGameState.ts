@@ -20,4 +20,7 @@ export interface IGameState {
 	opponentRating: number | null;
 	whiteTimeMs: number;
 	blackTimeMs: number;
+	opponentDisconnected?: boolean;
+	opponentReconnectRemainingSeconds?: number | null;
+	movesPlayed?: string[];
 }

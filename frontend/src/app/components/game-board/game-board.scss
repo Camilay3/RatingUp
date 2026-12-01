@@ -22,6 +22,41 @@ p.status { display: block; }
   font-weight: 900;
 }
 
+.turno-banner {
+  padding: 0.35rem 0.7rem;
+  border-radius: 0.5rem;
+  font-weight: 800;
+  background: color-mix(in srgb, var(--primary) 10%, var(--white));
+  color: var(--primary);
+
+  &.meu-turno {
+    background: color-mix(in srgb, var(--accent) 32%, var(--white));
+    border: 1px solid var(--accent);
+  }
+}
+
+.badge-xeque {
+  margin-left: 0.4rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  background: var(--alert);
+  color: var(--white);
+}
+
+.alerta-conexao,
+.alerta-desconexao {
+  padding: 0.45rem 0.65rem;
+  border-radius: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--alert) 12%, var(--white));
+  border: 1px solid color-mix(in srgb, var(--alert) 35%, transparent);
+  color: var(--alert);
+
+  i { color: inherit; margin-right: 0.35rem; }
+}
+
 // o !important é necessário: o estilo global de button.outline tem especificidade alta
 .resign {
   border-color: var(--alert) !important;
