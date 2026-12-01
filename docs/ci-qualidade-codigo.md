@@ -12,7 +12,9 @@ O workflow **CI** é executado automaticamente em eventos de `push` e `pull_requ
 - **`frontend-build` (`Frontend build (production)`)**: executa `npm ci` e `npm run build -- --configuration=production` na pasta `frontend/` com Node `22.12.0`, validando a geração do bundle e descartando `dist/` ao final.
 - **`backend-static-analysis` (`Backend static analysis (Checkstyle & SpotBugs)`)**: executa `./mvnw -B compile checkstyle:check spotbugs:check` na pasta `backend/` com Java `21` (Temurin).
 - **`backend-build` (`Backend build`)**: executa `./mvnw -B -ntp clean package -DskipTests` na pasta `backend/` com Java `21` (Temurin), sem depender de Docker, validando compilação e geração do JAR.
-- Demais jobs preservados no fluxo: `frontend-tests`, `backend-tests` e `robot-tests`.
+- **`frontend-tests` (`Frontend tests and coverage`)**: executa os testes Jest com cobertura (`npm test -- --runInBand`), publica o artefato `frontend-coverage-report` (`frontend/coverage/`), adiciona a tabela de cobertura ao resumo do check (`GITHUB_STEP_SUMMARY`) e atualiza comentário no PR.
+- **`backend-tests` (`Backend tests and build`)**: executa `./mvnw -B -ntp clean package jacoco:report`, publica o artefato `backend-coverage-report` (`backend/target/site/jacoco/`), adiciona a tabela de cobertura ao resumo do check (`GITHUB_STEP_SUMMARY`) e atualiza comentário no PR.
+- **`robot-tests`**: executa os testes de integração E2E com Docker Compose + Robot Framework e publica o artefato `robot-report`.
 
 Qualquer violação classificada como **crítica** (`error` no ESLint/Checkstyle ou bug de severidade alta no SpotBugs) retorna código de saída diferente de zero e **interrompe o job/build automaticamente**.
 

@@ -77,6 +77,9 @@ jobs:
   frontend-tests:
     name: Frontend tests and coverage
     runs-on: ubuntu-22.04
+    permissions:
+      contents: read
+      pull-requests: write
 
     steps:
       - name: Checkout do código
@@ -103,6 +106,81 @@ jobs:
         if: steps.frontend-tests-1.outcome == 'failure'
         working-directory: frontend
         run: npm test -- --runInBand
+
+      - name: Gerar resumo de cobertura do frontend
+        if: always()
+        working-directory: frontend
+        run: |
+          if [ ! -f coverage/coverage-summary.json ]; then
+            echo "Relatório coverage-summary.json não encontrado."
+            exit 0
+          fi
+          node -e '
+            const fs = require("fs");
+            const total = JSON.parse(fs.readFileSync("coverage/coverage-summary.json", "utf8")).total;
+            const rows = [
+              ["Statements", total.statements],
+              ["Branches", total.branches],
+              ["Functions", total.functions],
+              ["Lines", total.lines],
+            ];
+            const lines = [
+              "### 📊 Cobertura de Testes — Frontend (Jest)",
+              "",
+              "| Métrica | Cobertura | Cobertos / Total |",
+              "| :--- | :---: | :---: |",
+              ...rows.map(([name, m]) => `| ${name} | **${m.pct}%** | ${m.covered} / ${m.total} |`),
+              "",
+              "_Artefato completo (HTML + LCOV): `frontend-coverage-report`_",
+            ];
+            const md = lines.join("\n") + "\n";
+            fs.writeFileSync("/tmp/frontend-coverage-summary.md", md);
+            if (process.env.GITHUB_STEP_SUMMARY) {
+              fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
+            }
+          '
+
+      - name: Publicar relatório de cobertura do frontend
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage-report
+          path: frontend/coverage/
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Comentar resumo de cobertura no PR (frontend)
+        if: always() && github.event_name == 'pull_request'
+        continue-on-error: true
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const file = '/tmp/frontend-coverage-summary.md';
+            if (!fs.existsSync(file)) return;
+            const marker = '<!-- ratingup-coverage-frontend -->';
+            const body = `${marker}\n${fs.readFileSync(file, 'utf8')}`;
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+            const existing = comments.find((c) => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }
 
   robot-tests:
     runs-on: ubuntu-latest
@@ -229,6 +307,9 @@ jobs:
   backend-tests:
     name: Backend tests and build
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
 
     steps:
       - name: Checkout do código
@@ -250,4 +331,91 @@ jobs:
 
       - name: Rodar testes e build
         working-directory: backend
-        run: ./mvnw clean package jacoco:report
+        run: ./mvnw -B -ntp clean package jacoco:report
+
+      - name: Gerar resumo de cobertura do backend
+        if: always()
+        working-directory: backend
+        run: |
+          if [ ! -f target/site/jacoco/jacoco.xml ]; then
+            echo "Relatório jacoco.xml não encontrado."
+            exit 0
+          fi
+          python3 - << 'EOF'
+          import os
+          import xml.etree.ElementTree as ET
+
+          root = ET.parse("target/site/jacoco/jacoco.xml").getroot()
+          counters = {
+              c.attrib["type"]: (int(c.attrib["covered"]), int(c.attrib["missed"]))
+              for c in root.findall("counter")
+          }
+          labels = [
+              ("INSTRUCTION", "Instructions"),
+              ("BRANCH", "Branches"),
+              ("LINE", "Lines"),
+              ("METHOD", "Methods"),
+              ("CLASS", "Classes"),
+          ]
+          lines = [
+              "### 📊 Cobertura de Testes — Backend (JaCoCo)",
+              "",
+              "| Métrica | Cobertura | Cobertos / Total |",
+              "| :--- | :---: | :---: |",
+          ]
+          for key, label in labels:
+              covered, missed = counters.get(key, (0, 0))
+              total = covered + missed
+              pct = (covered / total * 100.0) if total > 0 else 0.0
+              lines.append(f"| {label} | **{pct:.2f}%** | {covered} / {total} |")
+          lines.extend(["", "_Artefato completo (HTML + XML + CSV): `backend-coverage-report`_"])
+          md = "\n".join(lines) + "\n"
+          with open("/tmp/backend-coverage-summary.md", "w", encoding="utf-8") as f:
+              f.write(md)
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_path:
+              with open(summary_path, "a", encoding="utf-8") as f:
+                  f.write(md)
+          EOF
+
+      - name: Publicar relatório de cobertura do backend
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage-report
+          path: backend/target/site/jacoco/
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Comentar resumo de cobertura no PR (backend)
+        if: always() && github.event_name == 'pull_request'
+        continue-on-error: true
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const file = '/tmp/backend-coverage-summary.md';
+            if (!fs.existsSync(file)) return;
+            const marker = '<!-- ratingup-coverage-backend -->';
+            const body = `${marker}\n${fs.readFileSync(file, 'utf8')}`;
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+            const existing = comments.find((c) => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }
