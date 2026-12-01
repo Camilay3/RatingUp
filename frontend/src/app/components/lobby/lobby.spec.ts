@@ -1,10 +1,18 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { BehaviorSubject, of, Subject } from 'rxjs';
 import { GameService } from '../../services/game/game.service';
+import { MatchmakingService } from '../../services/game/matchmaking.service';
 import { RatingService } from '../../services/game/rating.service';
+import { AuthService } from '../../services/user/auth.service';
 import { Lobby } from './lobby';
 import { TimeControlService } from '../../services/chess/time-control.service';
+import {
+	IMatchmakingNotification,
+	MatchmakingConnectionState,
+} from '../../interfaces/chess/IMatchmaking';
 
 // Reaproveita a lógica real do RatingService, já que o serviço é mockado nos testes
 class RatingServiceLogic extends RatingService {
@@ -15,11 +23,23 @@ class RatingServiceLogic extends RatingService {
 
 describe('Lobby', () => {
 	let gameService: Record<string, jest.Mock>;
+	let matchmakingService: {
+		joinQueue: jest.Mock;
+		leaveQueue: jest.Mock;
+		getStatus: jest.Mock;
+		connect: jest.Mock;
+		disconnect: jest.Mock;
+		notifications$: Subject<IMatchmakingNotification>;
+		connectionState$: BehaviorSubject<MatchmakingConnectionState>;
+	};
+	let notificationsSubject: Subject<IMatchmakingNotification>;
+	let connectionStateSubject: BehaviorSubject<MatchmakingConnectionState>;
 	let ratingService: {
 		getMyRatings: jest.Mock;
 		toRatingRows: jest.Mock;
 		skillLabel: jest.Mock;
 	};
+	let authService: { getMyUser: any; me: jest.Mock };
 	let snackBar: { open: jest.Mock };
 	let navigate: jest.SpyInstance;
 	let component: Lobby;
@@ -28,6 +48,9 @@ describe('Lobby', () => {
 	const TIME_CONTROL_PRESETS = timeControl.presets;
 
 	beforeEach(() => {
+		notificationsSubject = new Subject<IMatchmakingNotification>();
+		connectionStateSubject = new BehaviorSubject<MatchmakingConnectionState>('IDLE');
+
 		gameService = {
 			listOpen: jest.fn().mockResolvedValue([{
 				gameId: 1, status: 'WAITING', myColor: null, opponentNickname: 'ana',
@@ -40,6 +63,35 @@ describe('Lobby', () => {
 			createGame: jest.fn().mockResolvedValue({ gameId: 7 }),
 			joinGame: jest.fn().mockResolvedValue({ gameId: 1 }),
 			cancelGame: jest.fn().mockResolvedValue(undefined),
+		};
+
+		matchmakingService = {
+			joinQueue: jest.fn().mockResolvedValue({
+				queueEntryId: 10,
+				status: 'WAITING',
+				initialTimeSeconds: 600,
+				incrementSeconds: 0,
+				timeControlCategory: 'RAPID',
+				rating: 400,
+				matchedGameId: null,
+				joinedAt: new Date().toISOString(),
+			}),
+			leaveQueue: jest.fn().mockResolvedValue(undefined),
+			getStatus: jest.fn().mockResolvedValue(null),
+			connect: jest.fn(),
+			disconnect: jest.fn(),
+			notifications$: notificationsSubject,
+			connectionState$: connectionStateSubject,
+		};
+
+		const userSignal = signal({
+			status: true,
+			message: 'ok',
+			data: { id: 9, nickname: 'Ada', name: 'Ada Lovelace', avatarUrl: '/avatars/ada.png' },
+		});
+		authService = {
+			getMyUser: userSignal.asReadonly(),
+			me: jest.fn().mockReturnValue(of(userSignal())),
 		};
 
 		ratingService = {
@@ -57,7 +109,9 @@ describe('Lobby', () => {
 			providers: [
 				provideRouter([]),
 				{ provide: GameService, useValue: gameService },
+				{ provide: MatchmakingService, useValue: matchmakingService },
 				{ provide: RatingService, useValue: ratingService },
+				{ provide: AuthService, useValue: authService },
 				{ provide: MatSnackBar, useValue: snackBar },
 			],
 		});
@@ -237,4 +291,85 @@ describe('Lobby', () => {
 		fixture.destroy();
 	});
 
+	describe('matchmaking queue flow', () => {
+		it('starts searching, displays matched avatars on MATCH_FOUND, and redirects to game', async () => {
+			jest.useFakeTimers();
+			component.ngOnInit();
+			await Promise.resolve();
+
+			await component.buscarPartida();
+			expect(matchmakingService.connect).toHaveBeenCalledWith(9);
+			expect(matchmakingService.joinQueue).toHaveBeenCalledWith({
+				initialTimeSeconds: 600,
+				incrementSeconds: 0,
+			});
+			expect(component.matchmakingMode).toBe('SEARCHING');
+
+			jest.advanceTimersByTime(2000);
+			expect(component.searchElapsedSeconds).toBeGreaterThanOrEqual(2);
+
+			notificationsSubject.next({
+				type: 'MATCH_FOUND',
+				queueEntryId: 10,
+				gameId: 88,
+				status: 'MATCHED',
+				myColor: 'BLACK',
+				opponentNickname: 'Tal',
+				opponentAvatarUrl: '/avatars/tal.png',
+				timeControlCategory: 'RAPID',
+				initialTimeSeconds: 600,
+				incrementSeconds: 0,
+			});
+
+			expect(component.matchmakingMode).toBe('MATCHED');
+			expect(component.matchedOpponentNickname).toBe('Tal');
+			expect(component.matchedOpponentAvatarSrc).toContain('/avatars/tal.png');
+			expect(component.matchedColor).toBe('BLACK');
+
+			jest.advanceTimersByTime(1600);
+			expect(matchmakingService.disconnect).toHaveBeenCalled();
+			expect(navigate).toHaveBeenCalledWith(['/partida', 88]);
+			component.ngOnDestroy();
+		});
+
+		it('cancels an active matchmaking search', async () => {
+			await component.buscarPartida();
+			expect(component.matchmakingMode).toBe('SEARCHING');
+
+			await component.cancelarBusca();
+			expect(matchmakingService.leaveQueue).toHaveBeenCalled();
+			expect(matchmakingService.disconnect).toHaveBeenCalled();
+			expect(component.matchmakingMode).toBe('IDLE');
+		});
+
+		it('shows expired state on QUEUE_EXPIRED notification', () => {
+			component.ngOnInit();
+			notificationsSubject.next({
+				type: 'QUEUE_EXPIRED',
+				queueEntryId: 10,
+				gameId: null,
+				status: 'EXPIRED',
+				myColor: null,
+				opponentNickname: null,
+				opponentAvatarUrl: null,
+				timeControlCategory: 'RAPID',
+				initialTimeSeconds: 600,
+				incrementSeconds: 0,
+			});
+
+			expect(component.matchmakingMode).toBe('EXPIRED');
+			expect(matchmakingService.disconnect).toHaveBeenCalled();
+			component.ngOnDestroy();
+		});
+
+		it('handles connection error when joining queue', async () => {
+			matchmakingService.joinQueue.mockRejectedValueOnce(new Error('network down'));
+
+			await component.buscarPartida();
+
+			expect(component.matchmakingMode).toBe('ERROR');
+			expect(component.matchmakingError).toContain('conectar');
+			expect(matchmakingService.disconnect).toHaveBeenCalled();
+		});
+	});
 });
