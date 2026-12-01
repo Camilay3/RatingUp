@@ -1,0 +1,111 @@
+<div class="mm-backdrop" role="dialog" aria-modal="true" aria-labelledby="mm-title">
+	<div class="mm-card" [class.matched]="mode() === 'MATCHED'">
+		@if (mode() === 'SEARCHING') {
+			<div class="avatar-ring">
+				<img
+					class="avatar"
+					[src]="myAvatarSrc()"
+					[alt]="myNickname()"
+					(error)="onAvatarError($event)"
+				/>
+			</div>
+			<p class="eyebrow">Matchmaking em andamento</p>
+			<h2 id="mm-title">Buscando adversário...</h2>
+			<div class="meta-row">
+				<app-time-control-badge
+					[label]="categoryLabel()"
+					[initialSeconds]="initialSeconds()"
+					[incrementSeconds]="incrementSeconds()"
+				/>
+				<span class="timer" aria-label="Tempo na fila">
+					<i class="fa-regular fa-clock" aria-hidden="true"></i>
+					{{ formattedElapsed() }}
+				</span>
+			</div>
+
+			@if (connectionState() === 'RECONNECTING' || connectionState() === 'ERROR') {
+				<p class="conn-warning" role="status">
+					<i class="fa-solid fa-wifi" aria-hidden="true"></i>
+					{{
+						connectionState() === 'RECONNECTING'
+							? 'Conexão instável — tentando reconectar...'
+							: 'Falha na conexão em tempo real. Tentando recuperar...'
+					}}
+				</p>
+			} @else {
+				<p class="hint">Pareando jogadores com rating próximo ao seu.</p>
+			}
+
+			<div class="actions">
+				<button
+					type="button"
+					class="small outline"
+					[disabled]="isCancelling()"
+					(click)="cancel.emit()"
+				>
+					{{ isCancelling() ? 'Cancelando...' : 'Cancelar busca' }}
+				</button>
+			</div>
+		} @else if (mode() === 'MATCHED') {
+			<p class="eyebrow success">Pareamento concluído</p>
+			<h2 id="mm-title">Adversário encontrado!</h2>
+
+			<div class="versus-row">
+				<div class="fighter">
+					<img
+						class="avatar"
+						[src]="myAvatarSrc()"
+						[alt]="myNickname()"
+						(error)="onAvatarError($event)"
+					/>
+					<strong>{{ myNickname() }}</strong>
+				</div>
+
+				<span class="vs-badge">VS</span>
+
+				<div class="fighter">
+					<img
+						class="avatar opponent"
+						[src]="opponentAvatarSrc()"
+						[alt]="opponentNickname()"
+						(error)="onAvatarError($event)"
+					/>
+					<strong>{{ opponentNickname() }}</strong>
+				</div>
+			</div>
+
+			<p class="color-label">{{ colorLabel() }}</p>
+			<p class="hint">Entrando no tabuleiro...</p>
+
+			<div class="actions">
+				<button type="button" class="small" (click)="enterNow.emit()">
+					Ir para a partida agora
+				</button>
+			</div>
+		} @else {
+			<div class="status-icon" [class.error]="mode() === 'ERROR'">
+				<i
+					class="fa-solid"
+					[class.fa-hourglass-end]="mode() === 'EXPIRED'"
+					[class.fa-triangle-exclamation]="mode() === 'ERROR'"
+					aria-hidden="true"
+				></i>
+			</div>
+			<p class="eyebrow">{{ mode() === 'EXPIRED' ? 'Tempo esgotado' : 'Erro de conexão' }}</p>
+			<h2 id="mm-title">
+				{{ mode() === 'EXPIRED' ? 'Nenhum adversário encontrado' : 'Não foi possível buscar' }}
+			</h2>
+			<p class="hint">
+				{{
+					errorMessage() ||
+						'O tempo limite na fila foi atingido. Tente iniciar uma nova busca.'
+				}}
+			</p>
+
+			<div class="actions">
+				<button type="button" class="small" (click)="retry.emit()">Buscar novamente</button>
+				<button type="button" class="small outline" (click)="close.emit()">Fechar</button>
+			</div>
+		}
+	</div>
+</div>

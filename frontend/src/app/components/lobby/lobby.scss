@@ -45,10 +45,25 @@
 	    gap: 1rem;
     }
 
+    .botoes-acao {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .buscarPartida,
     .criarPartida {
 	    margin: 0;
 	    align-self: flex-start;
-    	min-width: 220px;
+    	min-width: 200px;
+    }
+
+    .buscarPartida {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
     }
 
     // tipo de partida à esquerda, acréscimo à direita
@@ -250,7 +265,14 @@
         }
       }
 
+      .botoes-acao {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .buscarPartida,
       .criarPartida {
+        width: 100%;
         align-self: stretch; // botão ocupa a largura toda no mobile
       }
     }
