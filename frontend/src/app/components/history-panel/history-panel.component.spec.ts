@@ -83,4 +83,14 @@ describe('HistoryPanelComponent', () => {
 	it('hides pagination with a single page', () => {
 		expect(render({ items: [item()], totalPages: 1 }).el.querySelector('.paginacao')).toBeNull();
 	});
+
+	it('handles BLACK_WINS outcomes and empty or unknown end reasons', () => {
+		const { fixture } = render({ items: [] });
+		const component = fixture.componentInstance;
+
+		expect(component.outcomeOf(item({ result: 'BLACK_WINS', myColor: 'BLACK' }))).toBe('WIN');
+		expect(component.outcomeLabel(item({ result: 'BLACK_WINS', myColor: 'WHITE' }))).toBe('Derrota');
+		expect(component.reasonLabel(item({ endReason: null }))).toBe('');
+		expect(component.reasonLabel(item({ endReason: 'CUSTOM' as any }))).toBe('CUSTOM');
+	});
 });

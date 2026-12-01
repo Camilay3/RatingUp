@@ -555,6 +555,9 @@ describe('Lobby', () => {
 
 		it('covers inicializarMatchmaking statuses and duplicate MATCH_FOUND / QUEUE_EXPIRED notifications', async () => {
 			jest.useFakeTimers();
+			component.ngOnInit();
+			await Promise.resolve();
+			await Promise.resolve();
 
 			matchmakingService.getStatus.mockResolvedValueOnce({
 				queueEntryId: 20,
@@ -590,6 +593,13 @@ describe('Lobby', () => {
 
 			notificationsSubject.next({ type: 'MATCH_FOUND', gameId: 55 });
 			expect(component.matchedOpponentNickname).toBe('Tal');
+
+			notificationsSubject.next({
+				type: 'MATCH_FOUND',
+				gameId: 56,
+				opponentAvatarUrl: null,
+			});
+			expect(component.matchedOpponentAvatarSrc).toBe('/userDefault.webp');
 
 			// QUEUE_EXPIRED via notificação
 			notificationsSubject.next({ type: 'QUEUE_EXPIRED' });

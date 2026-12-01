@@ -73,6 +73,27 @@ describe('AdminLessonPreviewComponent', () => {
 		capturedPreviewConfig.movable.events.after('e2', 'e4');
 		expect(component.boardMoveIndex()).toBe(0);
 
+		// opponentMoves null ou curto ignora lance automático sem quebrar
+		fixture.componentRef.setInput('board', {
+			initialFen: '7k/8/8/8/8/8/4P3/K7 w - - 0 1',
+			solutionMoves: 'e2e4,d2d4',
+			opponentMoves: null,
+			practiceExplanation: null,
+		});
+		fixture.detectChanges();
+		capturedPreviewConfig.movable.events.after('e2', 'e4');
+		expect(component.boardMoveIndex()).toBe(1);
+
+		fixture.componentRef.setInput('board', {
+			initialFen: '7k/8/8/8/8/8/4P3/K7 w - - 0 1',
+			solutionMoves: 'e2e4,d2d4',
+			opponentMoves: 'a1',
+			practiceExplanation: null,
+		});
+		fixture.detectChanges();
+		capturedPreviewConfig.movable.events.after('e2', 'e4');
+		expect(component.boardMoveIndex()).toBe(1);
+
 		fixture.destroy();
 		expect(mockPreviewCg.destroy).toHaveBeenCalled();
 	});

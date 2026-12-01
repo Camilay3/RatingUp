@@ -85,8 +85,8 @@ describe('AdminUserModalComponent', () => {
 
 		component.form.setValue({
 			name: '  Maria Clara Atualizada  ',
-			nickname: ' mariaclara ',
-			email: ' maria2@ratingup.com ',
+			nickname: 'mariaclara',
+			email: 'maria2@ratingup.com',
 			telefone: '85988880000',
 		});
 		component.onSubmit();

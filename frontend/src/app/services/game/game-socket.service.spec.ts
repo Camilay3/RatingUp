@@ -75,6 +75,7 @@ describe('GameSocketService', () => {
 
 		// Callbacks de client substituído são ignorados
 		service.connect(13);
+		service.connect(14);
 		configs[1].onWebSocketClose();
 		configs[1].onStompError();
 		configs[1].onWebSocketError();
@@ -86,6 +87,8 @@ describe('GameSocketService', () => {
 			'RECONNECTING',
 			'ERROR',
 			'ERROR',
+			'IDLE',
+			'CONNECTING',
 			'IDLE',
 			'CONNECTING',
 		]);
