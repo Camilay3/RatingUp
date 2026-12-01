@@ -168,7 +168,7 @@ class GameControllerTest {
 
         mockMvc.perform(post("/games/10/timeout"))
                 .andExpect(status().is(422))
-                .andExpect(jsonPath("$.errorCode").value("TIME_NOT_EXPIRED"));
+                .andExpect(jsonPath("$.code").value("TIME_NOT_EXPIRED"));
     }
 
     @Test
