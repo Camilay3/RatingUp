@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { BehaviorSubject, of, Subject } from 'rxjs';
 import { GameService } from '../../services/game/game.service';
@@ -370,6 +370,29 @@ describe('Lobby', () => {
 			expect(component.matchmakingMode).toBe('ERROR');
 			expect(component.matchmakingError).toContain('conectar');
 			expect(matchmakingService.disconnect).toHaveBeenCalled();
+		});
+
+		it('auto-starts matchmaking with query params from play again action', async () => {
+			TestBed.overrideProvider(ActivatedRoute, {
+				useValue: {
+					snapshot: {
+						queryParamMap: convertToParamMap({ autoSearch: '1', initial: '300', increment: '2' }),
+					},
+				},
+			});
+			const autoComponent = TestBed.createComponent(Lobby).componentInstance;
+
+			autoComponent.ngOnInit();
+			await Promise.resolve();
+			await Promise.resolve();
+
+			expect(autoComponent.selectedControl.initialSeconds).toBe(300);
+			expect(autoComponent.increment).toBe(2);
+			expect(matchmakingService.joinQueue).toHaveBeenCalledWith({
+				initialTimeSeconds: 300,
+				incrementSeconds: 2,
+			});
+			autoComponent.ngOnDestroy();
 		});
 	});
 });

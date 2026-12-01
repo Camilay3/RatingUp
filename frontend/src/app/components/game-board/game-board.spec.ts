@@ -858,5 +858,33 @@ describe('GameBoard', () => {
 			expect(component.connectionState).toBe('RECONNECTING');
 			component.ngOnDestroy();
 		});
+
+		it('opens result modal on finish and supports play again and profile navigation', async () => {
+			await component.ngOnInit();
+			expect(component.showResultModal).toBe(false);
+
+			events$.next(timeoutEvent({
+				type: 'RESIGNED',
+				endReason: 'RESIGNATION',
+				result: 'WHITE_WINS',
+				whiteRatingChange: 16,
+				blackRatingChange: -16,
+			}));
+
+			expect(component.showResultModal).toBe(true);
+			expect(component.gameOutcome).toBe('WIN');
+
+			component.fecharResultado();
+			expect(component.showResultModal).toBe(false);
+			component.abrirResultado();
+			expect(component.showResultModal).toBe(true);
+
+			component.jogarNovamente();
+			expect(router.navigateByUrl).toHaveBeenCalledWith('/jogar?autoSearch=1&initial=600&increment=2');
+
+			component.verPerfil();
+			expect(router.navigateByUrl).toHaveBeenCalledWith('/perfil');
+			component.ngOnDestroy();
+		});
 	});
 });
