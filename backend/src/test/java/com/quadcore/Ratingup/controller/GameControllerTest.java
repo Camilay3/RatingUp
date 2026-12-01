@@ -8,6 +8,7 @@ import com.quadcore.Ratingup.exception.ResourceNotFoundException;
 import com.quadcore.Ratingup.exception.UnauthorizedOperationException;
 import com.quadcore.Ratingup.handler.GlobalExceptionHandler;
 import com.quadcore.Ratingup.model.profile.User;
+import com.quadcore.Ratingup.service.GameHistoryService;
 import com.quadcore.Ratingup.service.GameService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -16,6 +17,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.core.MethodParameter;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -43,6 +46,9 @@ class GameControllerTest {
 
     @Mock
     private GameService gameService;
+
+    @Mock
+    private GameHistoryService gameHistoryService;
 
     @InjectMocks
     private GameController gameController;
@@ -163,5 +169,32 @@ class GameControllerTest {
         mockMvc.perform(post("/games/10/timeout"))
                 .andExpect(status().is(422))
                 .andExpect(jsonPath("$.errorCode").value("TIME_NOT_EXPIRED"));
+    }
+
+    @Test
+    void listsFinishedGameHistoryAndCategoryLeaderboard() throws Exception {
+        GameHistoryItemDTO historyItem = new GameHistoryItemDTO(
+                10L, 2L, "Kasparov", "WHITE", GameResult.WHITE_WINS, GameEndReason.CHECKMATE,
+                TimeControlCategory.RAPID, 600, 0, 400, 20, 32,
+                LocalDateTime.now().minusMinutes(10), LocalDateTime.now()
+        );
+        when(gameHistoryService.getMyHistory(1L, TimeControlCategory.RAPID, 0, 20))
+                .thenReturn(new PageImpl<>(List.of(historyItem), PageRequest.of(0, 20), 1));
+
+        LeaderboardEntryDTO rankItem = new LeaderboardEntryDTO(
+                1, 2L, "Kasparov", null, 1800, 40, 30, 5, 5, SkillLevel.EXPERT
+        );
+        when(gameHistoryService.getLeaderboard(TimeControlCategory.RAPID, 0, 20))
+                .thenReturn(new PageImpl<>(List.of(rankItem), PageRequest.of(0, 20), 1));
+
+        mockMvc.perform(get("/games/history").param("category", "RAPID"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].opponentNickname").value("Kasparov"))
+                .andExpect(jsonPath("$.content[0].myRatingChange").value(20));
+
+        mockMvc.perform(get("/games/ranking").param("category", "RAPID"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].rank").value(1))
+                .andExpect(jsonPath("$.content[0].nickname").value("Kasparov"));
     }
 }
