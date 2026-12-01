@@ -1,0 +1,126 @@
+<div class="board-editor">
+	<div class="board-column">
+		<div class="mode-pills" role="group" aria-label="Modo de interação no tabuleiro">
+			<button
+				type="button"
+				[class.active]="interactionMode() === 'setup'"
+				(click)="interactionMode.set('setup')"
+			>
+				Montar FEN
+			</button>
+			<button
+				type="button"
+				[class.active]="interactionMode() === 'record-solution'"
+				(click)="interactionMode.set('record-solution')"
+			>
+				Gravar solução
+			</button>
+			<button
+				type="button"
+				[class.active]="interactionMode() === 'record-opponent'"
+				(click)="interactionMode.set('record-opponent')"
+			>
+				Gravar oponente
+			</button>
+		</div>
+
+		<div #editorBoard class="cg-board-box"></div>
+
+		<div class="board-tools">
+			<button type="button" class="tool-btn" (click)="setTurn(activeColor() === 'w' ? 'b' : 'w')">
+				Turno: {{ activeColor() === 'w' ? 'Brancas (w)' : 'Pretas (b)' }}
+			</button>
+			<button type="button" class="tool-btn" (click)="flipBoard()">
+				<i class="fa-solid fa-repeat" aria-hidden="true"></i>
+				<span>Inverter</span>
+			</button>
+			<button type="button" class="tool-btn" (click)="applyPreset('start')">Posição inicial</button>
+			<button type="button" class="tool-btn" (click)="applyPreset('kings')">Apenas Reis</button>
+		</div>
+	</div>
+
+	<form class="board-form" [formGroup]="form" (ngSubmit)="saveBoard()">
+		<div class="field">
+			<div class="label-row">
+				<label for="board-fen">FEN inicial</label>
+				<button type="button" class="inline-btn" (click)="applyFenToBoard()">
+					Aplicar FEN no tabuleiro
+				</button>
+			</div>
+			<input id="board-fen" type="text" formControlName="initialFen" />
+			@if (form.controls.initialFen.touched && form.controls.initialFen.invalid) {
+				<span class="field-error">Informe um FEN válido (até 100 caracteres).</span>
+			}
+		</div>
+
+		<div class="field">
+			<label for="board-solution">Movimentos da solução (UCI separados por vírgula)</label>
+			<input
+				id="board-solution"
+				type="text"
+				formControlName="solutionMoves"
+				placeholder="Ex.: e2e4,d2d4"
+			/>
+			@if (form.controls.solutionMoves.touched && form.controls.solutionMoves.invalid) {
+				<span class="field-error">Use formato UCI válido (ex.: d4d5 ou e2e4,d2d4).</span>
+			}
+		</div>
+
+		<div class="field">
+			<label for="board-opponent">Movimentos do oponente (opcional)</label>
+			<input
+				id="board-opponent"
+				type="text"
+				formControlName="opponentMoves"
+				placeholder="Ex.: e7e5"
+			/>
+			@if (form.controls.opponentMoves.touched && form.controls.opponentMoves.invalid) {
+				<span class="field-error">Use formato UCI válido separado por vírgulas.</span>
+			}
+		</div>
+
+		<div class="field">
+			<label for="board-explanation">Explicação da atividade prática</label>
+			<textarea
+				id="board-explanation"
+				rows="3"
+				formControlName="practiceExplanation"
+				placeholder="Instrução ou dica exibida para o aluno junto ao tabuleiro..."
+			></textarea>
+		</div>
+
+		<div class="form-actions">
+			@if (board()) {
+				<button
+					type="button"
+					class="btn-danger"
+					[disabled]="isSaving()"
+					(click)="confirmDeleteBoard()"
+				>
+					<i class="fa-solid fa-trash" aria-hidden="true"></i>
+					<span>Remover tabuleiro</span>
+				</button>
+			}
+			<button type="submit" class="btn-primary" [disabled]="form.invalid || isSaving()">
+				@if (isSaving()) {
+					<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+					<span>Salvando...</span>
+				} @else {
+					<span>{{ board() ? 'Atualizar tabuleiro' : 'Salvar tabuleiro' }}</span>
+				}
+			</button>
+		</div>
+	</form>
+</div>
+
+@if (showDeleteConfirm()) {
+	<app-admin-confirm-dialog
+		title="Remover posição de tabuleiro"
+		message="Isso limpará o FEN, os lances e as sessões práticas em andamento deste subtópico. Deseja confirmar?"
+		confirmLabel="Remover"
+		variant="danger"
+		[isBusy]="isSaving()"
+		(confirm)="executeDeleteBoard()"
+		(cancel)="cancelDeleteBoard()"
+	/>
+}
