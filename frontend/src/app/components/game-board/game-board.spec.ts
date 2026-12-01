@@ -3,8 +3,9 @@ jest.mock('sweetalert2', () => ({ __esModule: true, default: { fire: jest.fn() }
 
 import { Chessground } from 'chessground';
 import Swal from 'sweetalert2';
-import { of, Subject, throwError } from 'rxjs';
+import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { GameBoard } from './game-board';
+import { SocketConnectionState } from '../../services/game/game-socket.service';
 import { TimeControlService } from '../../services/chess/time-control.service';
 
 const state = (over: Record<string, any> = {}) => ({
@@ -69,8 +70,14 @@ const timeoutEvent = (over: Record<string, any> = {}) =>
 describe('GameBoard', () => {
 	let cg: { set: jest.Mock; destroy: jest.Mock; cancelPremove: jest.Mock; state: { pieces: Map<string, any> } };
 	let events$: Subject<any>;
+	let connectionState$: BehaviorSubject<SocketConnectionState>;
 	let gameService: Record<string, jest.Mock>;
-	let socket: { events$: Subject<any>; connect: jest.Mock; disconnect: jest.Mock };
+	let socket: {
+		events$: Subject<any>;
+		connectionState$: BehaviorSubject<SocketConnectionState>;
+		connect: jest.Mock;
+		disconnect: jest.Mock;
+	};
 	let authService: { me: jest.Mock };
 	let router: { navigateByUrl: jest.Mock };
 	let dialog: { open: jest.Mock };
@@ -85,6 +92,7 @@ describe('GameBoard', () => {
 		(Chessground as unknown as jest.Mock).mockReset().mockReturnValue(cg);
 		(Swal.fire as unknown as jest.Mock).mockReset();
 		events$ = new Subject();
+		connectionState$ = new BehaviorSubject<SocketConnectionState>('IDLE');
 		gameService = {
 			getGame: jest.fn().mockResolvedValue(state()),
 			cancelGame: jest.fn().mockResolvedValue(undefined),
@@ -94,7 +102,7 @@ describe('GameBoard', () => {
 			})),
 			claimTimeout: jest.fn().mockResolvedValue(timeoutEvent()),
 		};
-		socket = { events$, connect: jest.fn(), disconnect: jest.fn() };
+		socket = { events$, connectionState$, connect: jest.fn(), disconnect: jest.fn() };
 		authService = { me: jest.fn().mockReturnValue(of({ data: { nickname: 'eu' } })) };
 		router = { navigateByUrl: jest.fn() };
 		dialog = { open: jest.fn().mockReturnValue({ afterClosed: () => of('q') }) };
@@ -788,6 +796,67 @@ describe('GameBoard', () => {
 			await socket.connect.mock.calls[0][1]();
 
 			expect(notifier.checkNewUnlocks).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('presence, material score, connection state and move restoration', () => {
+		afterEach(() => jest.useRealTimers());
+
+		it('tracks opponent disconnection countdown, reconnection, and abandonment result', async () => {
+			jest.useFakeTimers();
+			await component.ngOnInit();
+
+			events$.next(event({
+				type: 'PLAYER_DISCONNECTED',
+				affectedSide: 'BLACK',
+				reconnectGraceSeconds: 60,
+			}));
+			expect(component.opponentDisconnected).toBe(true);
+			expect(component.opponentReconnectSeconds).toBe(60);
+
+			jest.advanceTimersByTime(3000);
+			expect(component.opponentReconnectSeconds).toBe(57);
+
+			events$.next(event({
+				type: 'PLAYER_RECONNECTED',
+				affectedSide: 'BLACK',
+			}));
+			expect(component.opponentDisconnected).toBe(false);
+			expect(component.opponentReconnectSeconds).toBeNull();
+
+			events$.next(event({
+				type: 'ABANDONED',
+				moveNumber: 0,
+				gameStatus: 'FINISHED',
+				result: 'WHITE_WINS',
+				endReason: 'ABANDONMENT',
+				whiteRatingChange: 14,
+				blackRatingChange: -14,
+			}));
+			expect(component.gameStatus).toBe('FINISHED');
+			expect(component.resultText).toContain('abandonou');
+			component.ngOnDestroy();
+		});
+
+		it('tracks socket connectionState, material advantage from FEN, and restores movesPlayed', async () => {
+			gameService['getGame'].mockResolvedValue(state({
+				fen: '4k3/8/8/8/8/8/4Q3/4K3 b - - 0 1',
+				movesPlayed: ['e2e4', 'e7e5'],
+				moveNumber: 2,
+			}));
+
+			await component.ngOnInit();
+
+			expect(component.myMaterialAdvantage).toBe(9);
+			expect(component.opponentMaterialAdvantage).toBe(0);
+			expect(component.moves).toEqual([
+				{ from: 'e2', to: 'e4', mine: true },
+				{ from: 'e7', to: 'e5', mine: false },
+			]);
+
+			connectionState$.next('RECONNECTING');
+			expect(component.connectionState).toBe('RECONNECTING');
+			component.ngOnDestroy();
 		});
 	});
 });

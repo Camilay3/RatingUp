@@ -1,7 +1,7 @@
 jest.mock('@stomp/stompjs', () => ({ Client: jest.fn() }));
 
 import { Client } from '@stomp/stompjs';
-import { GameSocketService } from './game-socket.service';
+import { GameSocketService, SocketConnectionState } from './game-socket.service';
 
 describe('GameSocketService', () => {
 	let clients: { activate: jest.Mock; deactivate: jest.Mock; subscribe: jest.Mock }[];
@@ -60,5 +60,18 @@ describe('GameSocketService', () => {
 
 	it('does nothing when disconnecting without a client', () => {
 		expect(() => service.disconnect()).not.toThrow();
+	});
+
+	it('emits connection state transitions for connect, reconnect, error, and disconnect', () => {
+		const states: SocketConnectionState[] = [];
+		service.connectionState$.subscribe((state) => states.push(state));
+
+		service.connect(12);
+		configs[0].onConnect();
+		configs[0].onWebSocketClose();
+		configs[0].onStompError();
+		service.disconnect();
+
+		expect(states).toEqual(['IDLE', 'CONNECTING', 'CONNECTED', 'RECONNECTING', 'ERROR', 'IDLE']);
 	});
 });
