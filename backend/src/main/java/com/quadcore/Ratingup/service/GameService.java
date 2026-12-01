@@ -88,12 +88,37 @@ public class GameService {
         } else {
             game.setBlackPlayerId(userId);
         }
+        LocalDateTime now = LocalDateTime.now();
         game.setStatus(GameStatus.IN_PROGRESS);
-        game.setLastMoveAt(LocalDateTime.now()); // início da contagem do 1º lance
+        game.setStartedAt(now);
+        game.setLastMoveAt(now); // início da contagem do 1º lance
         gameRepository.save(game);
 
         publishAfterCommit(game.getId(), GameMapper.toStartedEvent(game));
         return buildState(game, userId);
+    }
+
+    /** Instancia uma partida diretamente em andamento para dois jogadores pareados pelo matchmaking. */
+    @Transactional
+    public Game createMatchedGame(Long firstPlayerId, Long secondPlayerId, TimeControlDTO timeControl) {
+        if (firstPlayerId == null || secondPlayerId == null || firstPlayerId.equals(secondPlayerId)) {
+            throw new BusinessRuleViolationException("Jogadores inválidos para partida", "INVALID_MATCH_PLAYERS");
+        }
+
+        TimeControlDTO effectiveControl = timeControl == null ? TimeControlDTO.DEFAULT : timeControl;
+        boolean firstIsWhite = ThreadLocalRandom.current().nextBoolean();
+        LocalDateTime now = LocalDateTime.now();
+
+        Game game = new Game();
+        game.setWhitePlayerId(firstIsWhite ? firstPlayerId : secondPlayerId);
+        game.setBlackPlayerId(firstIsWhite ? secondPlayerId : firstPlayerId);
+        game.setCurrentFen(new Board().getFen());
+        game.setMoveNumber(0);
+        game.setStatus(GameStatus.IN_PROGRESS);
+        game.setStartedAt(now);
+        game.setLastMoveAt(now);
+        game.applyTimeControl(effectiveControl);
+        return gameRepository.save(game);
     }
 
     @Transactional
