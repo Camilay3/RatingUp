@@ -26,6 +26,7 @@ module.exports = tseslint.config(
 			'@angular-eslint/use-lifecycle-interface': 'error',
 			'@typescript-eslint/no-duplicate-enum-values': 'error',
 			'@typescript-eslint/no-extra-non-null-assertion': 'error',
+			'no-misleading-character-class': ['error', { allowEscape: true }],
 
 			// Avisos e compatibilidade com código existente
 			'no-empty': ['warn', { allowEmptyCatch: true }],
@@ -35,6 +36,7 @@ module.exports = tseslint.config(
 				{ argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
 			],
 			'@angular-eslint/prefer-inject': 'warn',
+			'@angular-eslint/no-output-native': 'warn',
 			'@angular-eslint/component-selector': 'off',
 			'@angular-eslint/directive-selector': 'off',
 			'@angular-eslint/component-class-suffix': 'off',
@@ -56,6 +58,7 @@ module.exports = tseslint.config(
 			'@angular-eslint/template/no-negated-async': 'error',
 			'@angular-eslint/template/no-duplicate-attributes': 'error',
 			'@angular-eslint/template/eqeqeq': 'warn',
+			'@angular-eslint/template/prefer-control-flow': 'warn',
 		},
 	}
 );

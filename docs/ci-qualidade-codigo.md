@@ -21,12 +21,12 @@ Qualquer violação classificada como **crítica** (`error` no ESLint/Checkstyle
 Configurado com ESLint v9 (flat config), `typescript-eslint` e `angular-eslint`, analisando `src/**/*.ts` e `src/**/*.html` (incluindo templates inline).
 
 ### Regras críticas (severity: `error` — quebram o build)
-- **Lógica e sintaxe TypeScript/JavaScript:** `no-debugger`, `no-dupe-keys`, `no-duplicate-case`, `no-unreachable`, `no-const-assign`, `@typescript-eslint/no-duplicate-enum-values`, `@typescript-eslint/no-extra-non-null-assertion`.
+- **Lógica e sintaxe TypeScript/JavaScript:** `no-debugger`, `no-dupe-keys`, `no-duplicate-case`, `no-unreachable`, `no-const-assign`, `no-misleading-character-class` (`allowEscape: true`), `@typescript-eslint/no-duplicate-enum-values`, `@typescript-eslint/no-extra-non-null-assertion`.
 - **Ciclo de vida Angular:** `@angular-eslint/no-empty-lifecycle-method`, `@angular-eslint/use-lifecycle-interface`.
 - **Templates HTML Angular:** `@angular-eslint/template/banana-in-box`, `@angular-eslint/template/no-negated-async`, `@angular-eslint/template/no-duplicate-attributes`.
 
 ### Avisos (severity: `warn` — alertam sem quebrar o build)
-- `@typescript-eslint/no-explicit-any`, `@typescript-eslint/no-unused-vars` (ignorando prefixo `_`), `@angular-eslint/prefer-inject`, `no-empty` (blocos `catch` vazios permitidos) e `@angular-eslint/template/eqeqeq`.
+- `@typescript-eslint/no-explicit-any`, `@typescript-eslint/no-unused-vars` (ignorando prefixo `_`), `@angular-eslint/prefer-inject`, `@angular-eslint/no-output-native`, `no-empty` (blocos `catch` vazios permitidos), `@angular-eslint/template/eqeqeq` e `@angular-eslint/template/prefer-control-flow`.
 - Em arquivos de teste (`**/*.spec.ts`), `no-explicit-any` e `no-empty-function` ficam desativados para facilitar mocks.
 
 ---
