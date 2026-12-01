@@ -28,10 +28,17 @@
 				<i class="fa-solid fa-book-open" aria-hidden="true"></i>
 				<span>Voltar ao livro</span>
 			</a>
-			<button type="button" class="logout-btn" (click)="logout()">
+			<a
+				class="footer-link logout-btn"
+				role="button"
+				tabindex="0"
+				(click)="logout()"
+				(keydown.enter)="logout()"
+				(keydown.space)="$event.preventDefault(); logout()"
+			>
 				<i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
 				<span>Sair</span>
-			</button>
+			</a>
 		</div>
 	</aside>
 
@@ -52,7 +59,7 @@
 				</div>
 			</div>
 
-			<div class="admin-profile">
+			<a class="admin-profile" routerLink="/perfil" title="Acessar perfil">
 				<div class="profile-meta">
 					<span class="profile-name">
 						{{ currentUser()?.data?.nickname || currentUser()?.data?.name || 'Administrador' }}
@@ -60,7 +67,7 @@
 					<span class="role-badge">{{ currentUser()?.data?.role || 'ADMIN' }}</span>
 				</div>
 				<img [src]="avatarSrc" alt="Avatar do administrador" class="profile-avatar" />
-			</div>
+			</a>
 		</header>
 
 		<main class="admin-content">
