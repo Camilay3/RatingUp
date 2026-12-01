@@ -42,7 +42,7 @@ Admin atualiza dados de usuario existente
     ...    name=${novo_nome}
     ...    nickname=${ALVO_USER['nickname']}
     ...    email=${ALVO_USER['email']}
-    ...    telefone=85977776666
+    ...    telefone=8597${suf}
     ${resp}=    PUT On Session    adm    /admin/contas/${uid}    json=${body}
     Should Be Equal As Strings    ${resp.status_code}    200
     Should Be Equal As Strings    ${resp.json()['data']['name']}    ${novo_nome}

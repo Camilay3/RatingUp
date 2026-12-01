@@ -21,11 +21,12 @@ Consultar perfil autenticado retorna dados do usuario
 Atualizar proprio perfil altera nome e telefone
     ${sufixo}=    Generate Random String    6    [NUMBERS]
     ${novo_nome}=    Set Variable    Robot Atualizado ${sufixo}
-    ${body}=    Create Dictionary    name=${novo_nome}    telefone=85988887777
+    ${novo_tel}=    Set Variable    8598${sufixo}
+    ${body}=    Create Dictionary    name=${novo_nome}    telefone=${novo_tel}
     ${resp}=    PATCH On Session    perfil    /conta/me/atualizar    json=${body}
     Should Be Equal As Strings    ${resp.status_code}    200
     Should Be Equal As Strings    ${resp.json()['data']['name']}    ${novo_nome}
-    Should Be Equal As Strings    ${resp.json()['data']['telefone']}    85988887777
+    Should Be Equal As Strings    ${resp.json()['data']['telefone']}    ${novo_tel}
 
 Atualizar perfil com email invalido retorna 400
     ${body}=    Create Dictionary    email=formato-invalido
