@@ -24,6 +24,7 @@ import { PlayerInfoComponent } from '../player-info/player-info.component';
 import { TimeControlBadgeComponent } from '../time-control-badge/time-control-badge.component';
 import { AchievementNotifierService } from '../../services/achievements/achievements-notifier.service';
 import { AchievementsUnlocked } from '../achievements/achievements-unlocked/achievements-unlocked/achievements-unlocked';
+import { GameResultModalComponent } from '../game-result-modal/game-result-modal.component';
 
 const CLOCK_TICK_MS = 100;
 // se o servidor ainda não considera o tempo esgotado (latência), tenta de novo depois
@@ -32,7 +33,14 @@ const TIMEOUT_RETRY_MS = 1000;
 @Component({
 	selector: 'app-game-board',
 	standalone: true,
-	imports: [MatDialogModule, RouterLink, PlayerInfoComponent, TimeControlBadgeComponent, AchievementsUnlocked],
+	imports: [
+		MatDialogModule,
+		RouterLink,
+		PlayerInfoComponent,
+		TimeControlBadgeComponent,
+		AchievementsUnlocked,
+		GameResultModalComponent,
+	],
 	templateUrl: './game-board.html',
 	styleUrl: './game-board.scss',
 })
@@ -73,6 +81,7 @@ export class GameBoard implements OnInit, OnDestroy {
 	opponentReconnectSeconds: number | null = null;
 	myMaterialAdvantage = 0;
 	opponentMaterialAdvantage = 0;
+	showResultModal = false;
 
 	private achievementsChecked = false;
 	private achievementsRetry?: ReturnType<typeof setTimeout>;
@@ -151,6 +160,33 @@ export class GameBoard implements OnInit, OnDestroy {
 		return 'Partida encerrada';
 	}
 
+	get gameOutcome(): 'WIN' | 'LOSS' | 'DRAW' {
+		if (this.result === 'DRAW' || this.boardStatus === 'DRAW') return 'DRAW';
+		const iAmWhite = this.myColor === 'white';
+		if (this.result === 'WHITE_WINS') return iAmWhite ? 'WIN' : 'LOSS';
+		if (this.result === 'BLACK_WINS') return iAmWhite ? 'LOSS' : 'WIN';
+		if (this.boardStatus === 'CHECKMATE') {
+			return this.turn === this.myColor.toUpperCase() ? 'LOSS' : 'WIN';
+		}
+		return 'DRAW';
+	}
+
+	get myMovesCount(): number {
+		if (this.moves.length > 0) {
+			return this.moves.filter((m) => m.mine).length;
+		}
+		return this.myColor === 'white'
+			? Math.ceil(this.lastMove / 2)
+			: Math.floor(this.lastMove / 2);
+	}
+
+	get opponentMovesCount(): number {
+		if (this.moves.length > 0) {
+			return this.moves.filter((m) => !m.mine).length;
+		}
+		return Math.max(0, this.lastMove - this.myMovesCount);
+	}
+
 	async ngOnInit() {
 		this.gameId = Number(this.route.snapshot.paramMap.get('id'));
 
@@ -208,6 +244,26 @@ export class GameBoard implements OnInit, OnDestroy {
 
 	voltar() {
 		this.router.navigateByUrl('/jogar');
+	}
+
+	jogarNovamente() {
+		this.showResultModal = false;
+		this.router.navigateByUrl(
+			`/jogar?autoSearch=1&initial=${this.initialTimeSeconds}&increment=${this.incrementSeconds}`
+		);
+	}
+
+	verPerfil() {
+		this.showResultModal = false;
+		this.router.navigateByUrl('/perfil');
+	}
+
+	abrirResultado() {
+		this.showResultModal = true;
+	}
+
+	fecharResultado() {
+		this.showResultModal = false;
 	}
 
 	async cancelar() {
@@ -353,6 +409,7 @@ export class GameBoard implements OnInit, OnDestroy {
 		this.boardStatus = e.boardStatus;
 		this.result = e.result ?? this.result;
 		this.endReason = e.endReason ?? this.endReason;
+		this.showResultModal = true;
 		this.stopClock();
 		this.settleRatings(e);
 		this.checkAchievements();
@@ -441,7 +498,10 @@ export class GameBoard implements OnInit, OnDestroy {
 		this.refreshBoard(s.fen);
 
 		// a partida acabou enquanto o front não estava sabendo
-		if (estavaEmAndamento && s.gameStatus === 'FINISHED') this.checkAchievements();
+		if (estavaEmAndamento && s.gameStatus === 'FINISHED') {
+			this.showResultModal = true;
+			this.checkAchievements();
+		}
 		} catch {
 		}
 	}

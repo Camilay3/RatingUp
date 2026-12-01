@@ -1,5 +1,5 @@
 import { ChangeDetectorRef, Component, inject, OnDestroy, OnInit } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { firstValueFrom, Subscription } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -40,6 +40,7 @@ export class Lobby implements OnInit, OnDestroy {
 	private readonly ratingService = inject(RatingService);
 	private readonly authService = inject(AuthService);
 	private readonly timeControlService = inject(TimeControlService);
+	private readonly route = inject(ActivatedRoute, { optional: true });
 	private readonly router = inject(Router);
 	private readonly snackBar = inject(MatSnackBar);
 	private readonly cdr = inject(ChangeDetectorRef);
@@ -102,6 +103,22 @@ export class Lobby implements OnInit, OnDestroy {
 				this.cdr.detectChanges();
 			})
 		);
+
+		const params = this.route?.snapshot?.queryParamMap;
+		if (params?.get('autoSearch') === '1') {
+			const initial = Number(params.get('initial'));
+			const inc = Number(params.get('increment'));
+			const preset = this.timeControls.find((p) => p.initialSeconds === initial);
+			if (preset) {
+				this.selectedControl = preset;
+			}
+			if (!Number.isNaN(inc) && inc >= 0) {
+				this.increment = inc;
+			}
+			void this.router.navigate([], { replaceUrl: true });
+			void this.buscarPartida();
+			return;
+		}
 
 		void this.inicializarMatchmaking();
 	}

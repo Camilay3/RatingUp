@@ -71,7 +71,9 @@
 		}
 		<app-achievements-unlocked />
 		<div class="status">
-			<button class="small" (click)="voltar()">Voltar ao lobby</button>
+			<button class="small" (click)="jogarNovamente()">Jogar novamente</button>
+			<button class="small outline" (click)="abrirResultado()">Resumo</button>
+			<button class="small outline" (click)="voltar()">Voltar ao lobby</button>
 			<button class="small outline" routerLink="/perfil">Perfil</button>
 		</div>
 		} @else {
@@ -99,3 +101,28 @@
 		}
 	</div>
 </section>
+
+@if (gameStatus === 'FINISHED' && showResultModal) {
+	<app-game-result-modal
+		[outcome]="gameOutcome"
+		[endReason]="endReason"
+		[myNickname]="myNickname || 'Você'"
+		[opponentNickname]="opponentNickname ?? 'Adversário'"
+		[myColor]="myColor"
+		[myRating]="myRating"
+		[opponentRating]="opponentRating"
+		[myRatingChange]="myRatingChange"
+		[opponentRatingChange]="opponentRatingChange"
+		[myMovesCount]="myMovesCount"
+		[opponentMovesCount]="opponentMovesCount"
+		[myMaterialAdvantage]="myMaterialAdvantage"
+		[opponentMaterialAdvantage]="opponentMaterialAdvantage"
+		[categoryLabel]="categoryText"
+		[initialSeconds]="initialTimeSeconds"
+		[incrementSeconds]="incrementSeconds"
+		(playAgain)="jogarNovamente()"
+		(goToLobby)="voltar()"
+		(goToProfile)="verPerfil()"
+		(close)="fecharResultado()"
+	/>
+}
