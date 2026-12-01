@@ -19,5 +19,5 @@ module.exports = {
 			statements: 90,
 		},
 	},
-	coverageReporters: ['text', 'text-summary', 'lcov'],
+	coverageReporters: ['text', 'text-summary', 'lcov', 'json-summary'],
 };
