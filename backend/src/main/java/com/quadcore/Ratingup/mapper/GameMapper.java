@@ -6,11 +6,14 @@ import com.quadcore.Ratingup.dto.game.*;
 import com.quadcore.Ratingup.enums.BoardStatus;
 import com.quadcore.Ratingup.enums.GameStatus;
 import com.quadcore.Ratingup.model.game.Game;
+import com.quadcore.Ratingup.model.game.GameMove;
 import com.quadcore.Ratingup.model.game.PlayerRating;
 import com.quadcore.Ratingup.enums.SkillLevel;
 import com.quadcore.Ratingup.enums.TimeControlCategory;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.List;
 
 public class GameMapper {
 
@@ -91,6 +94,12 @@ public class GameMapper {
             long elapsed = Math.max(0, Duration.between(opponentDisconnectedAt, now).getSeconds());
             remainingGraceSeconds = Math.max(0L, DEFAULT_RECONNECT_GRACE_SECONDS - elapsed);
         }
+        List<String> moves = game.getMovesPlayed() == null || game.getMovesPlayed().isBlank()
+                ? List.of()
+                : Arrays.stream(game.getMovesPlayed().split(","))
+                        .map(String::trim)
+                        .filter(s -> !s.isEmpty())
+                        .toList();
         return new GameStateDTO(
                 game.getId(), game.getCurrentFen(), game.getMoveNumber(), turn.name(), myColor.name(),
                 game.getStatus(), boardStatus, opponentNickname,
@@ -98,7 +107,23 @@ public class GameMapper {
                 game.getResult(), game.getEndReason(), myChange,
                 myRating, opponentRating,
                 game.remainingMs(Side.WHITE, now), game.remainingMs(Side.BLACK, now),
-                opponentDisconnected, remainingGraceSeconds);
+                opponentDisconnected, remainingGraceSeconds, moves);
+    }
+
+    public static GameMoveResponseDTO toMoveDTO(GameMove move) {
+        return new GameMoveResponseDTO(
+                move.getMoveNumber(),
+                move.getPlayerId(),
+                move.getSide().name(),
+                move.getFromSquare(),
+                move.getToSquare(),
+                move.getPromotion(),
+                move.getUci(),
+                move.getFenAfter(),
+                move.getTimeSpentMs(),
+                move.getRemainingTimeMs(),
+                move.getCreatedAt()
+        );
     }
 
     public static GameSummaryDTO toSummary(Game game, Side myColor, String opponentNickname) {

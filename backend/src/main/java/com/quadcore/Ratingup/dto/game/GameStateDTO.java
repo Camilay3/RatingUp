@@ -2,6 +2,8 @@ package com.quadcore.Ratingup.dto.game;
 
 import com.quadcore.Ratingup.enums.*;
 
+import java.util.List;
+
 public record GameStateDTO(
         Long gameId,
         String fen,
@@ -22,5 +24,6 @@ public record GameStateDTO(
         long whiteTimeMs,
         long blackTimeMs,
         boolean opponentDisconnected,
-        Long opponentReconnectRemainingSeconds
+        Long opponentReconnectRemainingSeconds,
+        List<String> movesPlayed
 ) {}

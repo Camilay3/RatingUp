@@ -45,6 +45,13 @@ public class GameController {
         return ResponseEntity.ok(gameService.getState(id, logged.getId()));
     }
 
+    @GetMapping("/{id}/moves")
+    public ResponseEntity<List<GameMoveResponseDTO>> moves(
+            @AuthenticationPrincipal User logged,
+            @PathVariable Long id) {
+        return ResponseEntity.ok(gameService.listMoves(id, logged.getId()));
+    }
+
     @PostMapping("/{id}/join")
     public ResponseEntity<GameStateDTO> join(
             @AuthenticationPrincipal User logged,
