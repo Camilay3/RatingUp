@@ -12,6 +12,7 @@ import com.quadcore.Ratingup.repository.ProgressRepository;
 import com.quadcore.Ratingup.repository.SubtopicsRepository;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.stereotype.Service;
+import java.util.Objects;
 import java.util.Optional;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -61,8 +62,8 @@ public class ProgressService {
                 dto.subtopic() < progressoUser.getSubtopics()) {
             throw new BusinessRuleViolationException("Fase já concluída.", "PHASE_ALREADY_COMPLETED");
         }
-        else if (dto.chapter() != progressoUser.getChapters() ||
-                dto.subtopic() != progressoUser.getSubtopics()) {
+        else if (!Objects.equals(dto.chapter(), progressoUser.getChapters()) ||
+                !Objects.equals(dto.subtopic(), progressoUser.getSubtopics())) {
             throw new BusinessRuleViolationException("Progresso inválido", "INVALID_PROGRESS");
         }
 
