@@ -137,7 +137,7 @@ class GameControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new GameMoveResquestDTO("e2", "e5", null))))
                 .andExpect(status().is(422))
-                .andExpect(jsonPath("$.errorCode").value("ILLEGAL_MOVE"));
+                .andExpect(jsonPath("$.code").value("ILLEGAL_MOVE"));
 
         List<GameMoveResponseDTO> history = List.of(new GameMoveResponseDTO(
                 1, 1L, "WHITE", "e2", "e4", null, "e2e4", "fen", 2000L, 598_000L, LocalDateTime.now()));
