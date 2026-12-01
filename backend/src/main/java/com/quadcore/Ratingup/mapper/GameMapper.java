@@ -4,35 +4,58 @@ import com.github.bhlangonijr.chesslib.Side;
 import com.github.bhlangonijr.chesslib.move.Move;
 import com.quadcore.Ratingup.dto.game.*;
 import com.quadcore.Ratingup.enums.BoardStatus;
+import com.quadcore.Ratingup.enums.GameStatus;
 import com.quadcore.Ratingup.model.game.Game;
 import com.quadcore.Ratingup.model.game.PlayerRating;
 import com.quadcore.Ratingup.enums.SkillLevel;
 import com.quadcore.Ratingup.enums.TimeControlCategory;
+import java.time.Duration;
 import java.time.LocalDateTime;
 
 public class GameMapper {
+
+    public static final long DEFAULT_RECONNECT_GRACE_SECONDS = 60L;
 
     public static GameEventDTO toEvent(Game game, Move move, Side turn, BoardStatus boardStatus) {
         return build("MOVE", game,
                 move.getFrom().toString().toLowerCase(),
                 move.getTo().toString().toLowerCase(),
-                turn, boardStatus);
+                turn, boardStatus, null, null);
     }
 
     public static GameEventDTO toStartedEvent(Game game) {
-        return build("STARTED", game, null, null, Side.WHITE, BoardStatus.NORMAL);
+        return build("STARTED", game, null, null, Side.WHITE, BoardStatus.NORMAL, null, null);
     }
 
     public static GameEventDTO toResignedEvent(Game game, Side turn, BoardStatus boardStatus) {
-        return build("RESIGNED", game, null, null, turn, boardStatus);
+        return build("RESIGNED", game, null, null, turn, boardStatus, null, null);
     }
 
     public static GameEventDTO toTimeoutEvent(Game game, Side turn, BoardStatus boardStatus) {
-        return build("TIMEOUT", game, null, null, turn, boardStatus);
+        return build("TIMEOUT", game, null, null, turn, boardStatus, null, null);
+    }
+
+    public static GameEventDTO toPlayerDisconnectedEvent(Game game, Side disconnectedSide, Side turn,
+                                                           BoardStatus boardStatus, long graceSeconds) {
+        return build("PLAYER_DISCONNECTED", game, null, null, turn, boardStatus,
+                disconnectedSide.name(), graceSeconds);
+    }
+
+    public static GameEventDTO toPlayerReconnectedEvent(Game game, Side reconnectedSide, Side turn,
+                                                          BoardStatus boardStatus) {
+        return build("PLAYER_RECONNECTED", game, null, null, turn, boardStatus,
+                reconnectedSide.name(), null);
+    }
+
+    public static GameEventDTO toAbandonedEvent(Game game, Side abandonedSide, Side turn,
+                                                BoardStatus boardStatus) {
+        return build("ABANDONED", game, null, null, turn, boardStatus,
+                abandonedSide == null ? null : abandonedSide.name(), null);
     }
 
     private static GameEventDTO build(String type, Game game, String from, String to,
-                                      Side turn, BoardStatus boardStatus) {
+                                      Side turn, BoardStatus boardStatus,
+                                      String affectedSide, Long reconnectGraceSeconds) {
         LocalDateTime now = LocalDateTime.now();
         return new GameEventDTO(
                 type,
@@ -49,7 +72,9 @@ public class GameMapper {
                 game.getWhiteRatingChange(),
                 game.getBlackRatingChange(),
                 game.remainingMs(Side.WHITE, now),
-                game.remainingMs(Side.BLACK, now));
+                game.remainingMs(Side.BLACK, now),
+                affectedSide,
+                reconnectGraceSeconds);
     }
 
     public static GameStateDTO toState(Game game, Side turn, Side myColor,
@@ -57,13 +82,23 @@ public class GameMapper {
                                        Integer myRating, Integer opponentRating) {
         Integer myChange = myColor == Side.WHITE ? game.getWhiteRatingChange() : game.getBlackRatingChange();
         LocalDateTime now = LocalDateTime.now();
+        LocalDateTime opponentDisconnectedAt = myColor == Side.WHITE
+                ? game.getBlackDisconnectedAt()
+                : game.getWhiteDisconnectedAt();
+        boolean opponentDisconnected = game.getStatus() == GameStatus.IN_PROGRESS && opponentDisconnectedAt != null;
+        Long remainingGraceSeconds = null;
+        if (opponentDisconnected) {
+            long elapsed = Math.max(0, Duration.between(opponentDisconnectedAt, now).getSeconds());
+            remainingGraceSeconds = Math.max(0L, DEFAULT_RECONNECT_GRACE_SECONDS - elapsed);
+        }
         return new GameStateDTO(
                 game.getId(), game.getCurrentFen(), game.getMoveNumber(), turn.name(), myColor.name(),
                 game.getStatus(), boardStatus, opponentNickname,
                 game.getInitialTimeSeconds(), game.getIncrementSeconds(), game.getTimeControlCategory(),
                 game.getResult(), game.getEndReason(), myChange,
                 myRating, opponentRating,
-                game.remainingMs(Side.WHITE, now), game.remainingMs(Side.BLACK, now));
+                game.remainingMs(Side.WHITE, now), game.remainingMs(Side.BLACK, now),
+                opponentDisconnected, remainingGraceSeconds);
     }
 
     public static GameSummaryDTO toSummary(Game game, Side myColor, String opponentNickname) {

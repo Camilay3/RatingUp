@@ -20,6 +20,8 @@ public record GameEventDTO(
         Integer whiteRatingChange,
         Integer blackRatingChange,
         long whiteTimeMs,
-        long blackTimeMs
+        long blackTimeMs,
+        String affectedSide,
+        Long reconnectGraceSeconds
 ) {
 }
