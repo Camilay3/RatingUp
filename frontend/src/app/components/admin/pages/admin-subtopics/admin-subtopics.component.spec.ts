@@ -198,4 +198,101 @@ describe('AdminSubtopicsComponent', () => {
 		expect(component.subtopics().map((s) => s.id)).toEqual([20, 10]);
 		expect(snackBar.open).toHaveBeenCalledWith('Erro ao reordenar', 'Fechar', { duration: 4000 });
 	});
+
+	it('covers empty lists, API error branches, modal/delete guards, and drag edge cases', () => {
+		expect(component.nextOrder()).toBe(3);
+		expect(component.typeLabel('BOARD')).toBe('Tabuleiro');
+		expect(component.typeLabel('MULTIPLE_CHOICE')).toBe('Múltipla Escolha');
+
+		// Filtro por searchTerm
+		component.searchTerm.set('Quiz');
+		expect(component.filteredSubtopics().map((s) => s.id)).toEqual([20]);
+		component.searchTerm.set('');
+
+		// Mudança de capítulo inválida ou igual
+		component.onChapterChange(2);
+		component.onChapterChange(0);
+
+		// Capítulos vazios e erro em loadChapters
+		adminChapterService['listChapters'].mockReturnValueOnce(of({ status: true, message: 'ok', data: [] }));
+		component.loadChapters();
+		expect(component.selectedChapterId()).toBeNull();
+		expect(component.subtopics()).toEqual([]);
+		component.openCreate();
+		component.loadSubtopics();
+
+		adminChapterService['listChapters'].mockReturnValueOnce(throwError(() => ({})));
+		component.loadChapters();
+		expect(component.loadError()).toBe('Não foi possível carregar os capítulos.');
+
+		// Erro em loadSubtopics
+		adminSubtopicService['listSubtopics'].mockReturnValueOnce(throwError(() => ({})));
+		component.loadSubtopics(2);
+		expect(component.loadError()).toBe('Não foi possível carregar os subtópicos.');
+
+		// Modal guards e mudança de capítulo ao salvar
+		component.isSaving.set(true);
+		component.closeFormModal();
+		component.cancelDelete();
+		component.handleSaveSubtopic({ chapterId: 2, title: 'X', type: 'BOARD', displayOrder: null });
+		component.executeDelete();
+		component.isSaving.set(false);
+
+		component.openCreate();
+		component.closeFormModal();
+		expect(component.showFormModal()).toBe(false);
+
+		component.selectedChapterId.set(2);
+		adminSubtopicService['createSubtopic'].mockReturnValueOnce(
+			of({ status: true, message: '', data: chapter2Subtopics[0] })
+		);
+		component.handleSaveSubtopic({ chapterId: 1, title: 'Movido', type: 'BOARD', displayOrder: null });
+		expect(component.selectedChapterId()).toBe(1);
+
+		adminSubtopicService['createSubtopic'].mockReturnValueOnce(throwError(() => ({})));
+		component.handleSaveSubtopic({ chapterId: 1, title: 'Erro', type: 'BOARD', displayOrder: null });
+		expect(snackBar.open).toHaveBeenCalledWith(
+			'Não foi possível salvar o subtópico.',
+			'Fechar',
+			{ duration: 4000 }
+		);
+
+		// Exclusão guards e erro
+		component.executeDelete();
+		component.confirmDelete(chapter2Subtopics[0]);
+		component.cancelDelete();
+		expect(component.subtopicToDelete()).toBeNull();
+
+		component.confirmDelete(chapter2Subtopics[0]);
+		adminSubtopicService['deleteSubtopic'].mockReturnValueOnce(throwError(() => ({})));
+		component.executeDelete();
+		expect(snackBar.open).toHaveBeenCalledWith(
+			'Não foi possível excluir o subtópico.',
+			'Fechar',
+			{ duration: 4000 }
+		);
+
+		// Drag events e moveSubtopic fora dos limites
+		component.onChapterChange(2);
+		const dragEvent = {
+			preventDefault: jest.fn(),
+			dataTransfer: { effectAllowed: '', setData: jest.fn() },
+		} as unknown as DragEvent;
+		component.onDragStart(10, dragEvent);
+		component.onDragOver(20, dragEvent);
+		expect(component.dragOverSubtopicId()).toBe(20);
+		component.onDragEnd();
+		expect(component.draggedSubtopicId()).toBeNull();
+
+		component.onDragStart(10);
+		component.onDrop(10, dragEvent);
+		component.moveSubtopic(10, -1);
+		component.moveSubtopic(20, 1);
+
+		component.typeFilter.set('BOARD');
+		component.onDragStart(10);
+		component.onDragOver(20);
+		component.onDrop(20, dragEvent);
+		component.moveSubtopic(10, 1);
+	});
 });

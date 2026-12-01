@@ -253,4 +253,101 @@ describe('AdminUsersComponent', () => {
 
 		expect(component.pendingConfirm()).toBeNull();
 	});
+
+	it('covers ACTIVE filter, empty range label, modal/avatar helpers, and API errors', () => {
+		component.onStatusFilterChange('ACTIVE');
+		expect(component.filteredUsers().map((u) => u.id)).toEqual([1, 2]);
+		expect(component.hasActiveFilters()).toBe(true);
+
+		component.onSearchChange('inexistente-xyz');
+		expect(component.rangeLabel()).toBe('0 de 0');
+		component.clearFilters();
+		expect(component.hasActiveFilters()).toBe(false);
+
+		expect(component.avatarSrc(mockUsers[0])).toBe('/userDefault.webp');
+		expect(component.avatarSrc({ ...mockUsers[0], avatarUrl: '/avatars/a.png' })).toContain('/avatars/a.png');
+		expect(component.getStatusKey(mockUsers[1])).toBe('active');
+		expect(component.getStatusKey(mockUsers[2])).toBe('blocked');
+		expect(component.getStatusKey(mockUsers[3])).toBe('inactive');
+		expect(component.getStatusLabel(mockUsers[1])).toBe('Ativo');
+		expect(component.getStatusLabel(mockUsers[2])).toBe('Bloqueado');
+		expect(component.getStatusLabel(mockUsers[3])).toBe('Desativado');
+
+		// Erro em openDetails e switchToEdit
+		adminUserService['getUserById'].mockReturnValueOnce(throwError(() => ({})));
+		component.openDetails(mockUsers[1]);
+		expect(snackBar.open).toHaveBeenCalledWith('Erro ao atualizar detalhes do usuário.', 'Fechar', {
+			duration: 4000,
+		});
+		component.switchToEdit();
+		expect(component.modalMode()).toBe('edit');
+
+		component.isActionBusy.set(true);
+		component.closeModal();
+		expect(component.modalMode()).toBe('edit');
+		component.isActionBusy.set(false);
+		component.closeModal();
+		expect(component.modalMode()).toBeNull();
+
+		// handleSaveUser sem alvo e com erro
+		component.handleSaveUser({
+			name: 'Nome',
+			nickname: 'nick1234',
+			email: 'a@b.com',
+			telefone: '85999990000',
+		});
+		component.openEdit(mockUsers[1]);
+		adminUserService['updateUser'].mockReturnValueOnce(throwError(() => ({})));
+		component.handleSaveUser({
+			name: 'Ana Jogadora',
+			nickname: 'anachess',
+			email: 'ana@ratingup.com',
+			telefone: '85988887777',
+		});
+		expect(snackBar.open).toHaveBeenCalledWith('Erro ao atualizar dados do usuário.', 'Fechar', {
+			duration: 4000,
+		});
+		component.closeModal();
+
+		// ADMIN -> USER, usuário bloqueado -> desbloquear e inativo bloqueado
+		component.confirmToggleRole(mockUsers[3]);
+		component.confirmToggleBlock(mockUsers[3]);
+		expect(component.pendingConfirm()).toBeNull();
+
+		component.confirmToggleRole({ ...mockUsers[0], id: 99, role: 'ADMIN' });
+		expect(component.pendingConfirm()?.confirmLabel).toBe('Alterar para USER');
+		component.confirmToggleBlock(mockUsers[2]);
+		expect(component.pendingConfirm()?.confirmLabel).toBe('Desbloquear usuário');
+
+		// Falhas nas ações confirmadas
+		adminUserService['updateUserRole'].mockReturnValueOnce(throwError(() => ({})));
+		component.confirmToggleRole(mockUsers[1]);
+		component.executePendingConfirm();
+		expect(snackBar.open).toHaveBeenCalledWith('Não foi possível alterar a permissão.', 'Fechar', {
+			duration: 4000,
+		});
+
+		adminUserService['updateUserBlockStatus'].mockReturnValueOnce(throwError(() => ({})));
+		component.confirmToggleBlock(mockUsers[1]);
+		component.executePendingConfirm();
+		expect(snackBar.open).toHaveBeenCalledWith(
+			'Não foi possível atualizar o status de bloqueio.',
+			'Fechar',
+			{ duration: 4000 }
+		);
+
+		adminUserService['deactivateUser'].mockReturnValueOnce(throwError(() => ({})));
+		component.confirmToggleActive(mockUsers[1]);
+		component.executePendingConfirm();
+		expect(snackBar.open).toHaveBeenCalledWith('Não foi possível desativar o usuário.', 'Fechar', {
+			duration: 4000,
+		});
+
+		adminUserService['reactivateUser'].mockReturnValueOnce(throwError(() => ({})));
+		component.confirmToggleActive(mockUsers[3]);
+		component.executePendingConfirm();
+		expect(snackBar.open).toHaveBeenCalledWith('Não foi possível reativar o usuário.', 'Fechar', {
+			duration: 4000,
+		});
+	});
 });

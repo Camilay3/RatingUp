@@ -10,7 +10,7 @@ jest.mock('chessground', () => ({
 import { TestBed } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { IAdminLessonOverview } from '../../../../interfaces/admin/IAdminLessonContent';
 import { AdminChapterService } from '../../../../services/admin/admin-chapter.service';
 import { AdminLessonContentService } from '../../../../services/admin/admin-lesson-content.service';
@@ -187,5 +187,82 @@ describe('AdminLessonsComponent', () => {
 
 		expect(lessonService.updateLessonTextContent).toHaveBeenCalledWith(10, '<p>Atualizado</p>');
 		expect(snackBar.open).toHaveBeenCalled();
+	});
+
+	it('handles chapter/subtopic switches, draft updates, empty lists, and API error paths', () => {
+		const fixture = createComponent();
+		const component = fixture.componentInstance;
+
+		// Trocas inválidas/iguais e válidas
+		component.onChapterChange(1);
+		component.onChapterChange(0);
+		component.onSubtopicChange(10);
+		component.onSubtopicChange(0);
+		component.onSubtopicChange(20);
+		expect(lessonService.getLessonContent).toHaveBeenCalledWith(20);
+
+		chapterService.listChapters.mockReturnValueOnce(
+			of({
+				status: true,
+				message: 'ok',
+				data: [
+					{ id: 1, title: 'Cap 1', description: null, displayOrder: 1, subtopicsCount: 1 },
+					{ id: 2, title: 'Cap 2', description: null, displayOrder: 2, subtopicsCount: 0 },
+				],
+			})
+		);
+		component.loadChapters();
+		component.onChapterChange(2);
+		expect(subtopicService.listSubtopics).toHaveBeenCalledWith(2);
+
+		// onBoardChanged / onQuestionChanged com null
+		component.onBoardChanged(boardOverview.board);
+		component.onBoardChanged(null);
+		expect(component.previewBoardDraft()).toBeNull();
+
+		component.onQuestionChanged(quizOverview.question);
+		component.onQuestionChanged(null);
+		expect(component.previewQuizDraft()).toEqual({ questionText: '', options: [] });
+
+		// saveTextContent guarda vazio/busy e erro
+		component.textContent.set('   ');
+		component.saveTextContent();
+		component.textContent.set('<p>Texto</p>');
+		component.lesson.set(boardOverview);
+		lessonService.updateLessonTextContent.mockReturnValueOnce(throwError(() => ({})));
+		component.saveTextContent();
+		expect(snackBar.open).toHaveBeenCalledWith('Erro ao salvar conteúdo teórico.', 'Fechar', {
+			duration: 4000,
+		});
+
+		// Erros em subtópicos, lição e capítulos
+		subtopicService.listSubtopics.mockReturnValueOnce(of({ status: true, message: 'ok', data: [] }));
+		component.loadChapters();
+		expect(component.selectedSubtopicId()).toBeNull();
+
+		subtopicService.listSubtopics.mockReturnValueOnce(throwError(() => ({})));
+		component.loadChapters();
+		expect(snackBar.open).toHaveBeenCalledWith(
+			'Não foi possível carregar os subtópicos.',
+			'Fechar',
+			{ duration: 4000 }
+		);
+
+		lessonService.getLessonContent.mockReturnValueOnce(throwError(() => ({})));
+		component.loadChapters();
+		expect(component.loadError()).toBe('Erro ao carregar conteúdo da lição.');
+
+		chapterService.listChapters.mockReturnValueOnce(of({ status: true, message: 'ok', data: [] }));
+		component.loadChapters();
+		expect(component.selectedChapterId()).toBeNull();
+
+		chapterService.listChapters.mockReturnValueOnce(throwError(() => ({})));
+		component.loadChapters();
+		expect(component.loadError()).toBe('Não foi possível carregar os capítulos.');
+
+		// Query param com falha em getSubtopicById cai para loadChapters()
+		subtopicService.getSubtopicById.mockReturnValueOnce(throwError(() => ({})));
+		(component as any).loadFromRequestedSubtopic(999);
+		expect(chapterService.listChapters).toHaveBeenCalled();
 	});
 });

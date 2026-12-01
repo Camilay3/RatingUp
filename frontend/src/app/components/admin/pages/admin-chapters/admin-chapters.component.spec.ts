@@ -150,4 +150,83 @@ describe('AdminChaptersComponent', () => {
 		expect(component.chapters().map((c) => c.id)).toEqual([1, 2]);
 		expect(snackBar.open).toHaveBeenCalledWith('Falha ao reordenar', 'Fechar', { duration: 4000 });
 	});
+
+	it('covers description search, modal/delete guards, error fallbacks, and drag edge cases', () => {
+		expect(component.nextOrder()).toBe(3);
+
+		component.chapters.set([
+			mockChapters[0],
+			{ ...mockChapters[1], description: null },
+		]);
+		component.searchTerm.set('iniciais');
+		expect(component.filteredChapters().map((c) => c.id)).toEqual([1]);
+		component.searchTerm.set('');
+
+		// Guards quando isSaving está true
+		component.isSaving.set(true);
+		component.closeFormModal();
+		component.cancelDelete();
+		component.handleSaveChapter({ title: 'X', description: '', displayOrder: null });
+		component.executeDelete();
+		component.isSaving.set(false);
+
+		component.openCreate();
+		component.closeFormModal();
+		expect(component.showFormModal()).toBe(false);
+
+		adminChapterService['createChapter'].mockReturnValueOnce(
+			of({ status: true, message: '', data: mockChapters[0] })
+		);
+		component.handleSaveChapter({ title: 'Novo', description: '', displayOrder: null });
+		expect(snackBar.open).toHaveBeenCalledWith(
+			'Capítulo criado com sucesso!',
+			'Fechar',
+			expect.any(Object)
+		);
+
+		adminChapterService['createChapter'].mockReturnValueOnce(throwError(() => ({})));
+		component.handleSaveChapter({ title: 'Erro', description: '', displayOrder: null });
+		expect(snackBar.open).toHaveBeenCalledWith(
+			'Não foi possível salvar o capítulo.',
+			'Fechar',
+			{ duration: 4000 }
+		);
+
+		// Exclusão sem alvo, cancelar e erro
+		component.executeDelete();
+		component.confirmDelete(mockChapters[1]);
+		component.cancelDelete();
+		expect(component.chapterToDelete()).toBeNull();
+
+		component.confirmDelete(mockChapters[1]);
+		adminChapterService['deleteChapter'].mockReturnValueOnce(throwError(() => ({})));
+		component.executeDelete();
+		expect(snackBar.open).toHaveBeenCalledWith(
+			'Não foi possível excluir o capítulo.',
+			'Fechar',
+			{ duration: 4000 }
+		);
+
+		// Drag events e moveChapter limites
+		const dragEvent = {
+			preventDefault: jest.fn(),
+			dataTransfer: { effectAllowed: '', setData: jest.fn() },
+		} as unknown as DragEvent;
+		component.onDragStart(1, dragEvent);
+		component.onDragOver(2, dragEvent);
+		expect(component.dragOverChapterId()).toBe(2);
+		component.onDragEnd();
+		expect(component.draggedChapterId()).toBeNull();
+
+		component.onDragStart(1);
+		component.onDrop(1, dragEvent);
+		component.moveChapter(1, -1);
+		component.moveChapter(2, 1);
+
+		component.searchTerm.set('Filtro');
+		component.onDragStart(1);
+		component.onDragOver(2);
+		component.onDrop(2, dragEvent);
+		component.moveChapter(1, 1);
+	});
 });
