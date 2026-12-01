@@ -17,4 +17,8 @@ public interface SubtopicsRepository extends JpaRepository<Subtopics, Long> {
     void incrementDisplayOrderFrom(@Param("chapterId") Long chapterId, @Param("displayOrder") Integer displayOrder);
 
     Optional<Subtopics> findTopByChapterIdOrderByDisplayOrderDesc(Integer chapterId);
+
+    boolean existsByChapterId(Long chapterId);
+
+    long countByChapterId(Long chapterId);
 }

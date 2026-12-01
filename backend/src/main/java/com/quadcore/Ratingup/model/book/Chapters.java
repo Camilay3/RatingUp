@@ -15,7 +15,14 @@ public class Chapters {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(nullable = false)
     private String title;
+
+    @Column(columnDefinition = "TEXT")
+    private String description;
+
+    @Column(name = "display_order", nullable = false)
     private Integer displayOrder;
 
     @OneToMany(mappedBy = "chapter", fetch = FetchType.LAZY)
