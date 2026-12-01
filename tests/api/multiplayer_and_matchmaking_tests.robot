@@ -96,7 +96,7 @@ Abandonar partida encerra jogo por RESIGNATION e registra historico e ratings
     Should Be True    ${resp_hist.json()['totalElements']} >= 1
 
 Consultar ranking multiplayer por categoria retorna pagina valida
-    ${resp}=    GET On Session    jogador_a    /games/ranking?category=BLITZ
+    ${resp}=    GET On Session    jogador_a    /games/ranking    params=category=BLITZ
     Should Be Equal As Strings    ${resp.status_code}    200
     Dictionary Should Contain Key    ${resp.json()}    content
 

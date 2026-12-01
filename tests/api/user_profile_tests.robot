@@ -66,5 +66,5 @@ Consultar conquistas do usuario autenticado e por ID retorna 200
     ${resp_me}=    GET On Session    perfil    /achievement/me
     Should Be Equal As Strings    ${resp_me.status_code}    200
     ${uid}=    Set Variable    ${PERFIL_USER['id']}
-    ${resp_user}=    GET On Session    perfil    /achievement/users/${uid}?onlyCompleted=false
+    ${resp_user}=    GET On Session    perfil    /achievement/users/${uid}    params=onlyCompleted=false
     Should Be Equal As Strings    ${resp_user.status_code}    200
