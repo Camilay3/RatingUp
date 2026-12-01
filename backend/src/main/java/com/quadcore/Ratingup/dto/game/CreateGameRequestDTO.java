@@ -1,6 +1,5 @@
 package com.quadcore.Ratingup.dto.game;
 
-import com.quadcore.Ratingup.dto.game.TimeControlDTO;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 
