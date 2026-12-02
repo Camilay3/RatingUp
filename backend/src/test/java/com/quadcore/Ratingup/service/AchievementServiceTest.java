@@ -1,6 +1,14 @@
 package com.quadcore.Ratingup.service;
 
+import com.quadcore.Ratingup.dto.achievement.AchievementResponseDTO;
+import com.quadcore.Ratingup.dto.achievement.CreateAchievementRequestDTO;
+import com.quadcore.Ratingup.dto.achievement.UpdateAchievementProgressRequestDTO;
+import com.quadcore.Ratingup.dto.achievement.UserAchievementResponseDTO;
+import com.quadcore.Ratingup.enums.AchievementCategory;
+import com.quadcore.Ratingup.enums.AchievementType;
 import com.quadcore.Ratingup.event.AchievementUnlockedEvent;
+import com.quadcore.Ratingup.exception.ConflictException;
+import com.quadcore.Ratingup.exception.ResourceNotFoundException;
 import com.quadcore.Ratingup.model.achievement.Achievement;
 import com.quadcore.Ratingup.model.profile.User;
 import com.quadcore.Ratingup.model.profile.UserAchievement;
@@ -16,6 +24,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -44,7 +54,7 @@ class AchievementServiceTest {
     private Achievement achievement;
 
     @BeforeEach
-    void setUp(){
+    void setUp() {
         user = new User();
         user.setId(1L);
         user.setExperience(0);
@@ -53,13 +63,17 @@ class AchievementServiceTest {
         achievement.setId(10L);
         achievement.setCode("FIRST_MATCH");
         achievement.setTitle("Primeira Partida");
+        achievement.setDescription("Jogue uma partida pela primeira vez");
+        achievement.setCategory(AchievementCategory.CONSISTENCY);
+        achievement.setType(AchievementType.ONE_SHOT);
         achievement.setTargetValue(1);
         achievement.setRewardExperience(50);
+        achievement.setRewardTitle("Iniciante");
     }
 
     @Test
     @DisplayName("O objetivo é desbloquear a conquista, dar XP ao usuário e emitir evento caso alcance a meta da conquista")
-    void deveDesbloquearConquistaComSucesso(){
+    void deveDesbloquearConquistaComSucesso() {
         when(achievementRepository.findByCode("FIRST_MATCH")).thenReturn(Optional.of(achievement));
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(userAchievementRepository.findByUserIdAndAchievementId(1L, 10L)).thenReturn(Optional.empty());
@@ -77,7 +91,7 @@ class AchievementServiceTest {
 
     @Test
     @DisplayName("Deve somar progresso mas não desbloquear se não atingir a meta")
-    void deveSomarProgressoSemDesbloquear(){
+    void deveSomarProgressoSemDesbloquear() {
         achievement.setTargetValue(10);
 
         when(achievementRepository.findByCode("COMPLETE_10_LESSONS")).thenReturn(Optional.of(achievement));
@@ -97,7 +111,7 @@ class AchievementServiceTest {
 
     @Test
     @DisplayName("Deve garantir que não haverá nenhuma recompensa ou mudança caso a conquista já esteja completa")
-    void deveGarantirIdempotenciaSeConquistaFoiConcluida(){
+    void deveGarantirIdempotenciaSeConquistaFoiConcluida() {
         UserAchievement oldProgress = new UserAchievement();
         oldProgress.setUser(user);
         oldProgress.setAchievement(achievement);
@@ -116,5 +130,122 @@ class AchievementServiceTest {
         verify(userRepository, never()).save(any());
         verify(userAchievementRepository, never()).save(any());
         verify(applicationEventPublisher, never()).publishEvent(any());
+    }
+
+    @Test
+    @DisplayName("Deve listar todo o catálogo ordenado quando categoria não for informada")
+    void deveListarTodasAsConquistasQuandoCategoriaNula() {
+        when(achievementRepository.findAllByOrderByCategoryAscIdAsc()).thenReturn(List.of(achievement));
+
+        List<AchievementResponseDTO> result = achievementService.listAchievements(null);
+
+        assertEquals(1, result.size());
+        assertEquals("FIRST_MATCH", result.get(0).code());
+        assertEquals(AchievementType.ONE_SHOT, result.get(0).type());
+        verify(achievementRepository).findAllByOrderByCategoryAscIdAsc();
+    }
+
+    @Test
+    @DisplayName("Deve listar catálogo filtrado por categoria quando categoria for informada")
+    void deveListarConquistasFiltradasPorCategoria() {
+        when(achievementRepository.findByCategoryOrderByIdAsc(AchievementCategory.THEORETICAL))
+                .thenReturn(List.of());
+
+        List<AchievementResponseDTO> result = achievementService.listAchievements(AchievementCategory.THEORETICAL);
+
+        assertTrue(result.isEmpty());
+        verify(achievementRepository).findByCategoryOrderByIdAsc(AchievementCategory.THEORETICAL);
+    }
+
+    @Test
+    @DisplayName("Deve buscar conquista por código e lançar ResourceNotFoundException quando inexistente")
+    void deveBuscarConquistaPorCodigoETratarAusencia() {
+        when(achievementRepository.findByCode("FIRST_MATCH")).thenReturn(Optional.of(achievement));
+        when(achievementRepository.findByCode("UNKNOWN")).thenReturn(Optional.empty());
+
+        AchievementResponseDTO found = achievementService.getAchievementByCode("FIRST_MATCH");
+        assertEquals("Primeira Partida", found.title());
+
+        ResourceNotFoundException ex = assertThrows(ResourceNotFoundException.class,
+                () -> achievementService.getAchievementByCode("UNKNOWN"));
+        assertEquals("ACHIEVEMENT_NOT_FOUND", ex.getErrorCode());
+    }
+
+    @Test
+    @DisplayName("Deve retornar progresso das conquistas do usuário respeitando filtro onlyCompleted")
+    void deveRetornarProgressoDoUsuarioMapeadoNoDto() {
+        achievement.setTargetValue(10);
+        UserAchievement ua = new UserAchievement();
+        ua.setUser(user);
+        ua.setAchievement(achievement);
+        ua.setCurrentProgress(4);
+        ua.setCompleted(false);
+
+        when(userAchievementRepository.findByUserId(1L)).thenReturn(List.of(ua));
+        List<UserAchievementResponseDTO> all = achievementService.getUserAchievements(1L, false);
+
+        assertEquals(1, all.size());
+        assertEquals("Primeira Partida", all.get(0).title());
+        assertEquals(40, all.get(0).progressPercentage());
+        assertEquals(AchievementCategory.CONSISTENCY, all.get(0).category());
+        assertEquals(50, all.get(0).rewardExperience());
+        assertEquals("Iniciante", all.get(0).rewardTitle());
+
+        ua.setCompleted(true);
+        ua.setCompletedAt(LocalDateTime.now());
+        when(userAchievementRepository.findByUserIdAndIsCompletedTrue(1L)).thenReturn(List.of(ua));
+        List<UserAchievementResponseDTO> onlyCompleted = achievementService.getUserAchievements(1L, true);
+
+        assertEquals(1, onlyCompleted.size());
+        assertTrue(onlyCompleted.get(0).isCompleted());
+    }
+
+    @Test
+    @DisplayName("Deve criar nova conquista normalizando código e rejeitar código duplicado")
+    void deveCriarConquistaENegarDuplicidade() {
+        CreateAchievementRequestDTO dto = new CreateAchievementRequestDTO(
+                "  first_login  ",
+                "Primeiro Login",
+                "Realize seu primeiro acesso à plataforma",
+                AchievementCategory.CONSISTENCY,
+                AchievementType.ONE_SHOT,
+                1,
+                25,
+                "   "
+        );
+
+        when(achievementRepository.existsByCode("FIRST_LOGIN")).thenReturn(false);
+        when(achievementRepository.save(any(Achievement.class))).thenAnswer(invocation -> {
+            Achievement saved = invocation.getArgument(0);
+            saved.setId(99L);
+            return saved;
+        });
+
+        AchievementResponseDTO created = achievementService.createAchievement(dto);
+        assertEquals(99L, created.id());
+        assertEquals("FIRST_LOGIN", created.code());
+        assertNull(created.rewardTitle());
+
+        when(achievementRepository.existsByCode("FIRST_LOGIN")).thenReturn(true);
+        assertThrows(ConflictException.class, () -> achievementService.createAchievement(dto));
+    }
+
+    @Test
+    @DisplayName("Deve calcular percentual de progresso com clamp entre 0 e 100 e instanciar DTO de atualização")
+    void deveCalcularPercentualComClampEInstanciarUpdateDto() {
+        UserAchievement ua = new UserAchievement();
+        assertEquals(0, ua.getProgressPercentage());
+
+        achievement.setTargetValue(0);
+        ua.setAchievement(achievement);
+        assertEquals(0, ua.getProgressPercentage());
+
+        achievement.setTargetValue(5);
+        ua.setCurrentProgress(7);
+        assertEquals(100, ua.getProgressPercentage());
+
+        UpdateAchievementProgressRequestDTO updateDto = new UpdateAchievementProgressRequestDTO("FIRST_LOGIN", 1);
+        assertEquals("FIRST_LOGIN", updateDto.achievementCode());
+        assertEquals(1, updateDto.progressValue());
     }
 }
