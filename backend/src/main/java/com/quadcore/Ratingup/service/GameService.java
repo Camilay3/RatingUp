@@ -5,18 +5,19 @@ import com.github.bhlangonijr.chesslib.Side;
 import com.github.bhlangonijr.chesslib.move.Move;
 import com.quadcore.Ratingup.dto.game.*;
 import com.quadcore.Ratingup.enums.*;
+import com.quadcore.Ratingup.event.TacticalMoveEvent;
 import com.quadcore.Ratingup.exception.BusinessRuleViolationException;
 import com.quadcore.Ratingup.exception.ResourceNotFoundException;
 import com.quadcore.Ratingup.exception.UnauthorizedOperationException;
 import com.quadcore.Ratingup.mapper.GameMapper;
 import com.quadcore.Ratingup.model.game.Game;
-import com.quadcore.Ratingup.dto.game.TimeControlDTO;
 import com.quadcore.Ratingup.model.game.PlayerRating;
 import com.quadcore.Ratingup.model.profile.User;
 import com.quadcore.Ratingup.repository.GameRepository;
 import com.quadcore.Ratingup.repository.PlayerRatingRepository;
 import com.quadcore.Ratingup.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -40,6 +41,7 @@ public class GameService {
     private final GameFinalizationService finalizationService;
     private final GameSessionService sessionService;
     private final GameEventPublisher publisher;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     @Transactional
     public GameStateDTO createGame(Long userId, CreateGameRequestDTO request) {
@@ -185,6 +187,9 @@ public class GameService {
 
         long remainingAfterMove = game.remainingMs(playerSide, now);
         sessionService.recordTurn(game, playerId, playerSide, move, uci, board.getFen(), spentMs, remainingAfterMove);
+        if (TacticalPatternDetector.isFork(board, move)) {
+            applicationEventPublisher.publishEvent(new TacticalMoveEvent(playerId, true));
+        }
 
         if (boardStatus == BoardStatus.CHECKMATE) {
             // quem acabou de mover deu o mate

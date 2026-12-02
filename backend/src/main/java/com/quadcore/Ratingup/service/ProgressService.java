@@ -2,6 +2,7 @@ package com.quadcore.Ratingup.service;
 
 import com.quadcore.Ratingup.dto.progresso.ProgressResponseDTO;
 import com.quadcore.Ratingup.dto.progresso.ProgressUpdateDTO;
+import com.quadcore.Ratingup.event.LessonCompletedEvent;
 import com.quadcore.Ratingup.exception.BusinessRuleViolationException;
 import com.quadcore.Ratingup.mapper.ProgressoMapper;
 import com.quadcore.Ratingup.model.book.Chapters;
@@ -11,10 +12,11 @@ import com.quadcore.Ratingup.repository.ChaptersRepository;
 import com.quadcore.Ratingup.repository.ProgressRepository;
 import com.quadcore.Ratingup.repository.SubtopicsRepository;
 import jakarta.persistence.EntityNotFoundException;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
-import java.util.Objects;
-import java.util.Optional;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Objects;
 
 @Service
 public class ProgressService {
@@ -22,11 +24,18 @@ public class ProgressService {
     private final ProgressRepository progressRepository;
     private final SubtopicsRepository subtopicsRepository;
     private final ChaptersRepository chaptersRepository;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
-    public ProgressService(ProgressRepository progressRepository, SubtopicsRepository subtopicsRepository, ChaptersRepository chaptersRepository) {
+    public ProgressService(
+            ProgressRepository progressRepository,
+            SubtopicsRepository subtopicsRepository,
+            ChaptersRepository chaptersRepository,
+            ApplicationEventPublisher applicationEventPublisher
+    ) {
         this.progressRepository = progressRepository;
         this.subtopicsRepository = subtopicsRepository;
         this.chaptersRepository = chaptersRepository;
+        this.applicationEventPublisher = applicationEventPublisher;
     }
 
     public ProgressResponseDTO allowedPhases(String userEmail) {
@@ -67,6 +76,7 @@ public class ProgressService {
             throw new BusinessRuleViolationException("Progresso inválido", "INVALID_PROGRESS");
         }
 
+        boolean chapterCompleted = dto.subtopic() >= maxSubtopic;
         if (dto.subtopic() < maxSubtopic) {
             progressoUser.setSubtopics(progressoUser.getSubtopics() + 1);
         } else {
@@ -75,6 +85,12 @@ public class ProgressService {
         }
 
         Progress progress = progressRepository.save(progressoUser);
+        applicationEventPublisher.publishEvent(new LessonCompletedEvent(
+                progress.getUser().getId(),
+                dto.chapter(),
+                dto.subtopic(),
+                chapterCompleted
+        ));
 
         return ProgressoMapper.toResponse(progress);
     }

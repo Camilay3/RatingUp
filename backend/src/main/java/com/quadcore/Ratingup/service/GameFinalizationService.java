@@ -3,10 +3,12 @@ package com.quadcore.Ratingup.service;
 import com.quadcore.Ratingup.enums.GameEndReason;
 import com.quadcore.Ratingup.enums.GameResult;
 import com.quadcore.Ratingup.enums.GameStatus;
+import com.quadcore.Ratingup.event.GameFinishedEvent;
 import com.quadcore.Ratingup.exception.BusinessRuleViolationException;
 import com.quadcore.Ratingup.model.game.Game;
 import com.quadcore.Ratingup.repository.GameRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +23,7 @@ public class GameFinalizationService {
     private final EloRatingService eloRatingService;
     private final SkillLevelService skillLevelService;
     private final AntiCheatService antiCheatService;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void finish(Game game, GameResult result, GameEndReason reason) {
@@ -47,5 +50,24 @@ public class GameFinalizationService {
         antiCheatService.analyze(game);
 
         gameRepository.save(game);
+
+        Integer whiteRatingAfter = computeRatingAfter(game.getWhiteRatingBefore(), game.getWhiteRatingChange());
+        Integer blackRatingAfter = computeRatingAfter(game.getBlackRatingBefore(), game.getBlackRatingChange());
+        applicationEventPublisher.publishEvent(new GameFinishedEvent(
+                game.getId(),
+                game.getWhitePlayerId(),
+                game.getBlackPlayerId(),
+                result,
+                reason,
+                whiteRatingAfter,
+                blackRatingAfter
+        ));
+    }
+
+    private Integer computeRatingAfter(Integer before, Integer change) {
+        if (before == null || change == null) {
+            return null;
+        }
+        return before + change;
     }
 }
