@@ -5,8 +5,7 @@ import { AuthService } from '../../services/user/auth.service';
 import { AchievementService } from '../../services/achievements/achievements.service';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatDialog } from '@angular/material/dialog';
-import { Router } from '@angular/router';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 
 describe('ProfileComponent', () => {
 	let component: ProfileComponent;
@@ -58,7 +57,7 @@ describe('ProfileComponent', () => {
 
 	it('loads the current chapter, renders achievements showcase, and formats profile values', () => {
 		expect(component.capAtual).toBe(4);
-		expect(element.querySelector('.achievements-wrapper app-achievements')).toBeTruthy();
+		expect(element.querySelector('#conquistas.achievements-wrapper app-achievements')).toBeTruthy();
 		expect(component.avatarSrc).toBe('/userDefault.webp');
 		expect(component.formatPhone('5511987654321')).toBe('(11) 98765-4321');
 		expect(component.formatPhone('12')).toBe('12');
@@ -130,6 +129,30 @@ describe('ProfileComponent', () => {
 		expect(component.formatDate()).toBe('');
 		expect(component.formatPhone('1234567')).toBe('(12) 3-4567');
 		expect(component.formatDate('April 3, 2025')).toBe('03/04/2025');
+	});
+
+	it('scrolls to #conquistas when fragment is set', async () => {
+		jest.useFakeTimers();
+		try {
+			TestBed.resetTestingModule();
+			await TestBed.configureTestingModule({
+				imports: [ProfileComponent],
+				providers: [
+					...providers(),
+					{ provide: ActivatedRoute, useValue: { snapshot: { fragment: 'conquistas' } } },
+				],
+			}).compileComponents();
+
+			const fixture = TestBed.createComponent(ProfileComponent);
+			const scrollSpy = jest.fn();
+			fixture.nativeElement.querySelector('#conquistas').scrollIntoView = scrollSpy;
+			fixture.detectChanges();
+			jest.runAllTimers();
+
+			expect(scrollSpy).toHaveBeenCalled();
+		} finally {
+			jest.useRealTimers();
+		}
 	});
 
 });
