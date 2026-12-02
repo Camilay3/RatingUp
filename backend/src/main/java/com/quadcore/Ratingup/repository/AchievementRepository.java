@@ -19,5 +19,9 @@ public interface AchievementRepository extends JpaRepository<Achievement, Long> 
 
     List<Achievement> findByCategoryOrderByIdAsc(AchievementCategory category);
 
+    List<Achievement> findByTypeOrderByIdAsc(AchievementType type);
+
+    List<Achievement> findByCategoryAndTypeOrderByIdAsc(AchievementCategory category, AchievementType type);
+
     List<Achievement> findAllByOrderByCategoryAscIdAsc();
 }

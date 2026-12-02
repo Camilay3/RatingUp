@@ -1,5 +1,6 @@
 package com.quadcore.Ratingup.repository;
 
+import com.quadcore.Ratingup.enums.AchievementCategory;
 import com.quadcore.Ratingup.model.profile.UserAchievement;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -18,6 +19,15 @@ public interface UserAchievementRepository extends JpaRepository<UserAchievement
 
     @EntityGraph(attributePaths = {"achievement"})
     List<UserAchievement> findByUserIdAndIsCompletedTrue(Long userId);
+
+    @EntityGraph(attributePaths = {"achievement"})
+    List<UserAchievement> findByUserIdAndAchievementCategory(Long userId, AchievementCategory category);
+
+    @EntityGraph(attributePaths = {"achievement"})
+    List<UserAchievement> findByUserIdAndIsCompletedTrueAndAchievementCategory(
+            Long userId,
+            AchievementCategory category
+    );
 
     Optional<UserAchievement> findByUserIdAndAchievementId(Long userId, Long achievementId);
 

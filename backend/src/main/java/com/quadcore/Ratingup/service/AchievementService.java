@@ -4,6 +4,7 @@ import com.quadcore.Ratingup.dto.achievement.AchievementResponseDTO;
 import com.quadcore.Ratingup.dto.achievement.CreateAchievementRequestDTO;
 import com.quadcore.Ratingup.dto.achievement.UserAchievementResponseDTO;
 import com.quadcore.Ratingup.enums.AchievementCategory;
+import com.quadcore.Ratingup.enums.AchievementType;
 import com.quadcore.Ratingup.event.AchievementUnlockedEvent;
 import com.quadcore.Ratingup.exception.ConflictException;
 import com.quadcore.Ratingup.exception.ResourceNotFoundException;
@@ -51,9 +52,21 @@ public class AchievementService {
 
     @Transactional(readOnly = true)
     public List<AchievementResponseDTO> listAchievements(AchievementCategory category) {
-        List<Achievement> achievements = category != null
-                ? achievementRepository.findByCategoryOrderByIdAsc(category)
-                : achievementRepository.findAllByOrderByCategoryAscIdAsc();
+        return listAchievements(category, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AchievementResponseDTO> listAchievements(AchievementCategory category, AchievementType type) {
+        List<Achievement> achievements;
+        if (category != null && type != null) {
+            achievements = achievementRepository.findByCategoryAndTypeOrderByIdAsc(category, type);
+        } else if (category != null) {
+            achievements = achievementRepository.findByCategoryOrderByIdAsc(category);
+        } else if (type != null) {
+            achievements = achievementRepository.findByTypeOrderByIdAsc(type);
+        } else {
+            achievements = achievementRepository.findAllByOrderByCategoryAscIdAsc();
+        }
         return achievements.stream()
                 .map(AchievementResponseDTO::new)
                 .toList();
@@ -68,12 +81,40 @@ public class AchievementService {
 
     @Transactional(readOnly = true)
     public List<UserAchievementResponseDTO> getUserAchievements(Long userId, boolean onlyCompleted) {
-        List<UserAchievement> items = onlyCompleted
-                ? userAchievementRepository.findByUserIdAndIsCompletedTrue(userId)
-                : userAchievementRepository.findByUserId(userId);
+        return getUserAchievements(userId, onlyCompleted, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<UserAchievementResponseDTO> getUserAchievements(
+            Long userId,
+            boolean onlyCompleted,
+            AchievementCategory category
+    ) {
+        List<UserAchievement> items;
+        if (onlyCompleted && category != null) {
+            items = userAchievementRepository.findByUserIdAndIsCompletedTrueAndAchievementCategory(userId, category);
+        } else if (onlyCompleted) {
+            items = userAchievementRepository.findByUserIdAndIsCompletedTrue(userId);
+        } else if (category != null) {
+            items = userAchievementRepository.findByUserIdAndAchievementCategory(userId, category);
+        } else {
+            items = userAchievementRepository.findByUserId(userId);
+        }
         return items.stream()
                 .map(UserAchievementResponseDTO::new)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<UserAchievementResponseDTO> getOtherUserAchievements(
+            Long userId,
+            boolean onlyCompleted,
+            AchievementCategory category
+    ) {
+        if (!userRepository.existsById(userId)) {
+            throw new ResourceNotFoundException("Usuário não encontrado.", "USER_NOT_FOUND");
+        }
+        return getUserAchievements(userId, onlyCompleted, category);
     }
 
     @Transactional
