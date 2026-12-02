@@ -1,8 +1,15 @@
 <section class="achievements">
   <header class="achievements__header">
-    <h2>Conquistas</h2>
+    <div>
+      <h2>Conquistas</h2>
+      @if (!loading() && !error()) {
+        <p class="achievements__subtitle">
+          {{ completedCount() }} de {{ total() }} concluídas ({{ percent() }}%)
+        </p>
+      }
+    </div>
     @if (!loading() && !error()) {
-      <span class="achievements__count">{{ completedCount() }} / {{ total() }}</span>
+      <span class="achievements__xp">+{{ totalXp() }} XP acumulados</span>
     }
   </header>
 
@@ -10,39 +17,86 @@
     <div class="achievements__bar">
       <div class="achievements__bar-fill" [style.width.%]="percent()"></div>
     </div>
+
+    <div class="achievements__filters" role="group" aria-label="Filtrar conquistas por categoria">
+      @for (cat of categories; track cat.value) {
+        <button
+          type="button"
+          class="filter-btn small"
+          [class.filter-btn--active]="selectedCategory() === cat.value"
+          (click)="selectCategory(cat.value)"
+        >
+          {{ cat.label }}
+        </button>
+      }
+    </div>
   }
 
   @if (loading()) {
     <p class="achievements__state">Carregando conquistas...</p>
   } @else if (error()) {
-    <p class="achievements__state">Não foi possível carregar as conquistas.</p>
+    <div class="achievements__error">
+      <p class="achievements__state">Não foi possível carregar as conquistas.</p>
+      <button type="button" class="small outline retry-btn" (click)="reload()">
+        Tentar novamente
+      </button>
+    </div>
+  } @else if (filteredItems().length === 0) {
+    <p class="achievements__state">Nenhuma conquista encontrada nesta categoria.</p>
   } @else {
     <div class="achievements__grid">
-      @for (item of items(); track item.id) {
-        <article class="card" [class.card--locked]="!item.completed">
-          <div class="card__icon">
-            <span>{{ item.completed ? '🏆' : '🔒' }}</span>
+      @for (item of filteredItems(); track item.id) {
+        <article
+          class="card"
+          [class.card--unlocked]="item.completed"
+          [class.card--locked]="!item.completed"
+          [class.card--partial]="item.inProgress"
+        >
+          <div
+            [class]="'card__badge card__badge--' + item.category"
+            [attr.aria-label]="item.completed ? 'Conquista desbloqueada' : 'Conquista bloqueada'"
+          >
+            <i
+              [class]="'fa-solid ' + (item.completed ? categoryIcon(item.category) : 'fa-lock')"
+              aria-hidden="true"
+            ></i>
           </div>
 
           <div class="card__body">
-            <h3>{{ item.title }}</h3>
+            <div class="card__top">
+              <h3>{{ item.title }}</h3>
+              <span class="card__category">{{ categoryLabel(item.category) }}</span>
+            </div>
+
             <p>{{ item.description }}</p>
 
             @if (item.completed) {
               @if (item.completedAt) {
-                <small>Desbloqueada em {{ item.completedAt | date: 'dd/MM/yyyy' }}</small>
+                <small class="card__date">
+                  <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                  Desbloqueada em {{ item.completedAt | date: 'dd/MM/yyyy' }}
+                </small>
+              } @else {
+                <small class="card__date">
+                  <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                  Conquista desbloqueada
+                </small>
               }
-            } @else {
+            } @else if (item.targetValue > 1) {
               <div class="card__progress">
                 <div class="card__progress-fill" [style.width.%]="item.percent"></div>
               </div>
-              <small>{{ item.currentProgress }} / {{ item.targetValue }}</small>
+              <small class="card__track">
+                {{ item.currentProgress }} / {{ item.targetValue }} ({{ item.percent }}%)
+              </small>
+            } @else {
+              <small class="card__track">Ainda não desbloqueada</small>
             }
 
             <div class="card__rewards">
-              <span class="chip">+{{ item.rewardExperience }} XP</span>
+              <span class="chip chip--xp">+{{ item.rewardExperience }} XP</span>
               @if (item.rewardTitle) {
-                <span class="chip">Título: {{ item.rewardTitle }}</span>
+                <span class="chip chip--title">Título: {{ item.rewardTitle }}</span>
               }
             </div>
           </div>
