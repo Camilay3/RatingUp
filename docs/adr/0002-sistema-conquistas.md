@@ -199,9 +199,8 @@ Ajustes identificados na auditoria da implementação atual para serem corrigido
 | Schema e seeds iniciais (`V20`, `V21`) | Implementado | `achievements`, `user_achievements`, `users.experience` |
 | Entidades (`AchievementType`), repositórios e endpoints REST | Implementado | `Achievement`, `UserAchievement`, `AchievementController` |
 | Expansão do modelo (`V25`), catálogo inicial de seeds e correção do DTO `title` | Implementado | `V25__Expand_achievements_model_and_seeds.sql`, `AchievementResponseDTO`, `UserAchievementResponseDTO` |
+| Motor de avaliação, deduplicação (`V26`), idempotência e detector tático | Implementado | `AchievementService`, `AchievementEventListener`, `UserAchievementSource` (`V26`), `TacticalPatternDetector` |
+| Emissão de eventos no login, livro, quizzes, práticas e multiplayer | Implementado | `UserService`, `ProgressService`, `SubtopicPracticeSessionService`, `MultipleChoiceService`, `GameFinalizationService`, `GameService` |
 | Vitrine no perfil e modal de desbloqueio | Implementado | `Achievements`, `AchievementNotifierService`, `AchievementsUnlocked` |
 | ADR e definição formal da arquitetura | Implementado | Este documento (`docs/adr/0002-sistema-conquistas.md`) |
-| Disparo de eventos no livro, login e multiplayer | Planejado | Publicação de eventos em `UserService`, `ProgressService`, `SubtopicPracticeSessionService`, `MultipleChoiceService` e `GameFinalizationService` + listeners no avaliador |
-| Idempotência concorrente e clamp de progresso no avaliador | Planejado | Ajustes em `AchievementService` (uso de `insertIfAbsent` / `findForUpdate` / clamp) |
-| Detecção tática avançada (`TACTICAL_FORK`) | Planejado | Regra tática via `chesslib` |
 | Ajustes de UI e testes E2E do fluxo completo | Planejado | Tratamento de erro em `Achievements`, Jest e Robot Framework |
