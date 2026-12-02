@@ -8,8 +8,8 @@ import java.time.LocalDateTime;
 
 @Entity(name = "user_achievements")
 @Table(name = "user_achievements", uniqueConstraints = {
-        @UniqueConstraint(name = "uk_user_achievement", columnNames = {"user_id", "achievement_id"})
-    })
+        @UniqueConstraint(name = "unique_key_user_achievement", columnNames = {"user_id", "achievement_id"})
+})
 @Getter
 @Setter
 @AllArgsConstructor
@@ -36,4 +36,21 @@ public class UserAchievement {
     @Column(name = "completed_at")
     private LocalDateTime completedAt;
 
+    @Column(name = "updated_at", nullable = false)
+    private LocalDateTime updatedAt = LocalDateTime.now();
+
+    @PrePersist
+    @PreUpdate
+    void touchUpdatedAt() {
+        this.updatedAt = LocalDateTime.now();
+    }
+
+    /** Calcula o percentual de progresso limitado entre 0 e 100. */
+    public int getProgressPercentage() {
+        if (achievement == null || achievement.getTargetValue() <= 0) {
+            return 0;
+        }
+        int percentage = (int) Math.round((currentProgress * 100.0) / achievement.getTargetValue());
+        return Math.min(100, Math.max(0, percentage));
+    }
 }
