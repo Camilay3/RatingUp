@@ -64,6 +64,7 @@ A tabela abaixo consolida os critérios formais de avaliação no backend, cobri
 | `CONSISTENCY` | Marco Único (`target=1`) | `FIRST_MULTIPLAYER_VICTORY` | `V20` | `GameFinalizationService.finish(...)` | Partida multiplayer transitar para `FINISHED` com `result == WHITE_WINS` (vencedor `whitePlayer`) ou `result == BLACK_WINS` (vencedor `blackPlayer`). Empates não pontuam. |
 | `THEORETICAL` | Acumulativa (`target=10`) | `COMPLETE_10_LESSONS` | `V20` | `ProgressService.updateCurrentPhase(...)` | Incrementa `+1` sempre que o usuário conclui uma nova fase/lição válida no livro (requisições repetidas ou já concluídas são bloqueadas pelo `ProgressService`). |
 | `TACTICAL` | Marco Único (`target=1`) | `TACTICAL_FORK` | `V20` | Avaliador tático via `chesslib` (prática `BOARD` / lance em partida) | Lance legal executado no tabuleiro coloca a peça movida atacando simultaneamente `>= 2` peças adversárias de valor relevante/desprotegidas (excluindo simples troca desfavorável imediata sem ganho tático); mantida como evolução dedicada do detector tático. |
+| `CONSISTENCY` | Marco Único (`target=1`) | `FIRST_LOGIN` | `V25` | `UserService.loginUser(...)` | Primeiro acesso autenticado bem-sucedido do usuário à plataforma. |
 | `THEORETICAL` | Marco Único (`target=1`) | `FIRST_LESSON` | `V25+` | `ProgressService.updateCurrentPhase(...)` | Primeira conclusão de fase/subtópico registrada para o usuário. |
 | `THEORETICAL` | Marco Único (`target=1`) | `FIRST_CHAPTER_COMPLETED` | `V25+` | `ProgressService.updateCurrentPhase(...)` | Transição de conclusão do último subtópico de um capítulo para o capítulo seguinte. |
 | `THEORETICAL` | Acumulativa (`target=5`) | `ANSWER_5_QUIZZES` | `V25+` | `MultipleChoiceService.answerQuiz(...)` | Incrementa `+1` ao responder corretamente um quiz de múltipla escolha válido (contabilizando apenas a primeira resposta correta por questão/subtópico para evitar farm). |
@@ -196,10 +197,11 @@ Ajustes identificados na auditoria da implementação atual para serem corrigido
 | Capacidade | Status | Referências / Próximos Passos |
 | :--- | :---: | :--- |
 | Schema e seeds iniciais (`V20`, `V21`) | Implementado | `achievements`, `user_achievements`, `users.experience` |
-| Entidades, repositórios e endpoints REST | Implementado | `Achievement`, `UserAchievement`, `AchievementController` |
+| Entidades (`AchievementType`), repositórios e endpoints REST | Implementado | `Achievement`, `UserAchievement`, `AchievementController` |
+| Expansão do modelo (`V25`), catálogo inicial de seeds e correção do DTO `title` | Implementado | `V25__Expand_achievements_model_and_seeds.sql`, `AchievementResponseDTO`, `UserAchievementResponseDTO` |
 | Vitrine no perfil e modal de desbloqueio | Implementado | `Achievements`, `AchievementNotifierService`, `AchievementsUnlocked` |
 | ADR e definição formal da arquitetura | Implementado | Este documento (`docs/adr/0002-sistema-conquistas.md`) |
-| Disparo de eventos no livro e no multiplayer | Planejado | Publicação de eventos em `ProgressService`, `SubtopicPracticeSessionService`, `MultipleChoiceService` e `GameFinalizationService` + listeners no avaliador |
-| Idempotência concorrente, clamp e correção do DTO `title` | Planejado | Ajustes em `AchievementService`, `UserAchievementResponseDTO` e `Achievements` |
-| Expansão do catálogo de seeds e detecção tática (`TACTICAL_FORK`) | Planejado | Nova migration `V25+` e regra tática via `chesslib` |
-| Testes unitários, de integração e de UI para fluxos completos | Planejado | JUnit/Mockito, Jest e Robot Framework |
+| Disparo de eventos no livro, login e multiplayer | Planejado | Publicação de eventos em `UserService`, `ProgressService`, `SubtopicPracticeSessionService`, `MultipleChoiceService` e `GameFinalizationService` + listeners no avaliador |
+| Idempotência concorrente e clamp de progresso no avaliador | Planejado | Ajustes em `AchievementService` (uso de `insertIfAbsent` / `findForUpdate` / clamp) |
+| Detecção tática avançada (`TACTICAL_FORK`) | Planejado | Regra tática via `chesslib` |
+| Ajustes de UI e testes E2E do fluxo completo | Planejado | Tratamento de erro em `Achievements`, Jest e Robot Framework |
