@@ -2,15 +2,16 @@ package com.quadcore.Ratingup.controller;
 
 import com.quadcore.Ratingup.dto.achievement.AchievementResponseDTO;
 import com.quadcore.Ratingup.dto.achievement.UserAchievementResponseDTO;
+import com.quadcore.Ratingup.enums.AchievementCategory;
 import com.quadcore.Ratingup.model.profile.User;
-import com.quadcore.Ratingup.model.profile.UserAchievement;
-import com.quadcore.Ratingup.repository.AchievementRepository;
-import com.quadcore.Ratingup.repository.UserAchievementRepository;
 import com.quadcore.Ratingup.service.AchievementService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
@@ -18,56 +19,38 @@ import java.util.List;
 @RequestMapping("/achievement")
 public class AchievementController {
     private final AchievementService achievementService;
-    private final AchievementRepository achievementRepository;
-    private final UserAchievementRepository userAchievementRepository;
 
-    public AchievementController(AchievementService achievementService, AchievementRepository achievementRepository, UserAchievementRepository userAchievementRepository) {
+    public AchievementController(AchievementService achievementService) {
         this.achievementService = achievementService;
-        this.achievementRepository = achievementRepository;
-        this.userAchievementRepository = userAchievementRepository;
     }
 
     @GetMapping
-    public ResponseEntity<List<AchievementResponseDTO>> getAllAchievements(){
-        List<AchievementResponseDTO> list = achievementRepository.findAll()
-                .stream()
-                .map(a -> new AchievementResponseDTO(a))
-                .toList();
-        return ResponseEntity.ok(list);
+    public ResponseEntity<List<AchievementResponseDTO>> getAllAchievements(
+            @RequestParam(required = false) AchievementCategory category
+    ) {
+        return ResponseEntity.ok(achievementService.listAchievements(category));
+    }
+
+    @GetMapping("/{code}")
+    public ResponseEntity<AchievementResponseDTO> getAchievementByCode(@PathVariable String code) {
+        return ResponseEntity.ok(achievementService.getAchievementByCode(code));
     }
 
     @GetMapping("/me")
-    @Transactional(readOnly = true)
-    public ResponseEntity<List<UserAchievementResponseDTO>> getMyUserAchievement(@AuthenticationPrincipal User user){
-        if(user == null){
+    public ResponseEntity<List<UserAchievementResponseDTO>> getMyUserAchievement(
+            @AuthenticationPrincipal User user
+    ) {
+        if (user == null) {
             return ResponseEntity.status(401).build();
         }
-        List<UserAchievementResponseDTO> list = userAchievementRepository.findByUserId(user.getId())
-                .stream()
-                .map(ua -> new UserAchievementResponseDTO(ua))
-                .toList();
-
-        return ResponseEntity.ok(list);
+        return ResponseEntity.ok(achievementService.getUserAchievements(user.getId(), false));
     }
 
     @GetMapping("/users/{userId}")
-    @Transactional(readOnly = true)
-    public ResponseEntity<List<UserAchievementResponseDTO>> getOtherUserAchievement(@PathVariable Long userId, @RequestParam(required = false, defaultValue = "true") boolean onlyCompleted){
-        List<UserAchievementResponseDTO> list;
-
-        if(onlyCompleted) {
-            list = userAchievementRepository.findByUserIdAndIsCompletedTrue(userId)
-                    .stream()
-                    .map(UserAchievementResponseDTO::new)
-                    .toList();
-        }
-        else{
-            list = userAchievementRepository.findByUserId(userId)
-                    .stream()
-                    .map(UserAchievementResponseDTO::new)
-                    .toList();
-        }
-
-        return ResponseEntity.ok(list);
+    public ResponseEntity<List<UserAchievementResponseDTO>> getOtherUserAchievement(
+            @PathVariable Long userId,
+            @RequestParam(required = false, defaultValue = "true") boolean onlyCompleted
+    ) {
+        return ResponseEntity.ok(achievementService.getUserAchievements(userId, onlyCompleted));
     }
 }
