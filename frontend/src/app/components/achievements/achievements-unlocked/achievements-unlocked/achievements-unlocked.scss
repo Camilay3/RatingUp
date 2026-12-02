@@ -7,9 +7,9 @@
   margin: 16px auto;
   padding: 20px;
   border-radius: 16px;
-  background: rgba(128, 128, 128, 0.12);
-  border: 1px solid rgba(245, 197, 66, 0.7);
-  box-shadow: 0 0 24px rgba(245, 197, 66, 0.25);
+  background: color-mix(in srgb, var(--creme) 92%, var(--white));
+  border: 1.5px solid var(--accent);
+  box-shadow: 0 8px 24px var(--neutralOpacity);
   animation: pop-in 0.35s ease-out;
 
   &__header {
@@ -21,6 +21,7 @@
     h2 {
       margin: 0;
       font-size: 1.15rem;
+      color: var(--primary);
     }
   }
 
@@ -40,17 +41,18 @@
   &__item {
     padding: 10px 12px;
     border-radius: 10px;
-    background: rgba(245, 197, 66, 0.15);
+    background: color-mix(in srgb, var(--accent) 22%, var(--white));
 
     strong {
       display: block;
       margin-bottom: 2px;
+      color: var(--primary);
     }
 
     p {
       margin: 0;
       font-size: 0.85rem;
-      opacity: 0.8;
+      opacity: 0.85;
     }
   }
 
@@ -59,10 +61,10 @@
     padding: 10px;
     border: 0;
     border-radius: 10px;
-    font-weight: 600;
+    font-weight: 700;
     cursor: pointer;
-    background: #f59e0b;
-    color: #1a1a1a;
+    background: var(--accent);
+    color: var(--espresso);
   }
 }
 

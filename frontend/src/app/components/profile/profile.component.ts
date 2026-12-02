@@ -3,7 +3,7 @@ import { AuthService } from '../../services/user/auth.service';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { EditProfileComponent } from '../modais/edit-profile/edit-profile.component';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ChangePasswordComponent } from '../modais/change-password/change-password.component';
 import { AvatarSelectorComponent } from '../modais/avatar-selector/avatar-selector.component';
 import { environment } from '../../../environments/environment';
@@ -18,6 +18,7 @@ import { Achievements } from '../achievements/achievements';
 export class ProfileComponent implements OnInit {
 	private readonly authService = inject(AuthService);
 	private readonly router = inject(Router);
+	private readonly route = inject(ActivatedRoute);
 	private readonly snackBar = inject(MatSnackBar);
 	private readonly cdr = inject(ChangeDetectorRef);
 	private readonly dialog = inject(MatDialog);
@@ -26,6 +27,14 @@ export class ProfileComponent implements OnInit {
 	capAtual: number = 1;
 
 	ngOnInit() {
+		if (this.route.snapshot.fragment === 'conquistas') {
+			setTimeout(() => {
+				document
+					.getElementById('conquistas')
+					?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+			});
+		}
+
 		this.authService.getProgresso().subscribe({
 			next: (response) => {
 				this.capAtual = response.data.chapter;

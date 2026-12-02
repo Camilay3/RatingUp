@@ -1,0 +1,49 @@
+@if (notifier.activeToast(); as toast) {
+  <aside class="toast-host" role="status" aria-live="polite">
+    <div
+      class="toast"
+      tabindex="0"
+      (click)="goToProfile()"
+      (keydown.enter)="goToProfile()"
+      (mouseenter)="onMouseEnter()"
+      (mouseleave)="onMouseLeave()"
+    >
+      <div [class]="'toast__badge toast__badge--' + badgeVariant(toast.category)">
+        <i [class]="'fa-solid ' + iconClass(toast.category)" aria-hidden="true"></i>
+      </div>
+
+      <div class="toast__content">
+        <div class="toast__top">
+          <span class="toast__eyebrow">Conquista desbloqueada!</span>
+          @if (notifier.remainingToastCount() > 0) {
+            <span class="toast__queue">+{{ notifier.remainingToastCount() }} na fila</span>
+          }
+        </div>
+
+        <strong class="toast__title">{{ toast.title }}</strong>
+        <p class="toast__desc">{{ toast.description }}</p>
+
+        <div class="toast__footer">
+          @if (toast.rewardExperience) {
+            <span class="toast__xp">+{{ toast.rewardExperience }} XP</span>
+          }
+          <span class="toast__cta">
+            Ver no perfil
+            <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+          </span>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="toast__close"
+        aria-label="Fechar notificação"
+        (click)="close($event)"
+      >
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+
+      <div class="toast__timer"></div>
+    </div>
+  </aside>
+}
