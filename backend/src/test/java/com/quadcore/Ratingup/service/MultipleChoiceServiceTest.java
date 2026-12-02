@@ -3,6 +3,7 @@ package com.quadcore.Ratingup.service;
 import com.quadcore.Ratingup.dto.board.QuizAnswerRequestDTO;
 import com.quadcore.Ratingup.dto.board.QuizAnswerResultDTO;
 import com.quadcore.Ratingup.dto.board.QuizResponseDTO;
+import com.quadcore.Ratingup.event.QuizAnsweredEvent;
 import com.quadcore.Ratingup.model.board.MultipleChoiceOption;
 import com.quadcore.Ratingup.model.board.MultipleChoiceQuestion;
 import com.quadcore.Ratingup.model.book.Subtopics;
@@ -14,12 +15,15 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -30,6 +34,9 @@ public class MultipleChoiceServiceTest {
 
     @Mock
     private MultipleChoiceOptionRepository optionRepository;
+
+    @Mock
+    private ApplicationEventPublisher applicationEventPublisher;
 
     @InjectMocks
     private MultipleChoiceService multipleChoiceService;
@@ -78,6 +85,15 @@ public class MultipleChoiceServiceTest {
         QuizAnswerResultDTO result = multipleChoiceService.answerQuiz(dto);
 
         assertTrue(result.correct());
+        verify(applicationEventPublisher, never()).publishEvent(any());
+
+        QuizAnswerResultDTO withUser = multipleChoiceService.answerQuiz(dto, 7L);
+        assertTrue(withUser.correct());
+        verify(applicationEventPublisher).publishEvent(new QuizAnsweredEvent(7L, 1L, true));
+
+        option.setIsCorrect(false);
+        QuizAnswerResultDTO wrongAnswer = multipleChoiceService.answerQuiz(dto, 7L);
+        assertFalse(wrongAnswer.correct());
     }
 
     @Test

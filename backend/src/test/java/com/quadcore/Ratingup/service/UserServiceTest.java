@@ -4,6 +4,7 @@ import com.quadcore.Ratingup.dto.profile.ProfileRequestDTO;
 import com.quadcore.Ratingup.config.security.TokenGenerator;
 import com.quadcore.Ratingup.dto.profile.PasswordChangeDTO;
 import com.quadcore.Ratingup.dto.profile.ProfileUpdateRequestDTO;
+import com.quadcore.Ratingup.event.UserLoggedInEvent;
 import com.quadcore.Ratingup.exception.ConflictException;
 import com.quadcore.Ratingup.exception.FieldValidationException;
 import com.quadcore.Ratingup.model.profile.Progress;
@@ -20,6 +21,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.security.SecureRandom;
@@ -58,6 +60,9 @@ class UserServiceTest {
 
     @Mock
     private HttpServletRequest request;
+
+    @Mock
+    private ApplicationEventPublisher applicationEventPublisher;
 
     @InjectMocks
     private UserService userService;
@@ -149,6 +154,7 @@ class UserServiceTest {
         String token = userService.loginUser("test@test.com", "hashed_password");
 
         assertThat(token).isEqualTo("fake-jwt-token");
+        verify(applicationEventPublisher).publishEvent(new UserLoggedInEvent(user.getId()));
     }
 
     @Test

@@ -5,6 +5,7 @@ import com.quadcore.Ratingup.enums.GameEndReason;
 import com.quadcore.Ratingup.enums.GameResult;
 import com.quadcore.Ratingup.enums.GameStatus;
 import com.quadcore.Ratingup.enums.TimeControlCategory;
+import com.quadcore.Ratingup.event.GameFinishedEvent;
 import com.quadcore.Ratingup.exception.BusinessRuleViolationException;
 import com.quadcore.Ratingup.model.game.Game;
 import com.quadcore.Ratingup.repository.GameRepository;
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -32,6 +34,9 @@ class GameFinalizationServiceTest {
     @Mock
     private AntiCheatService antiCheatService;
 
+    @Mock
+    private ApplicationEventPublisher applicationEventPublisher;
+
     @InjectMocks
     private GameFinalizationService finalizationService;
 
@@ -42,6 +47,10 @@ class GameFinalizationServiceTest {
         game.setWhitePlayerId(1L);
         game.setBlackPlayerId(2L);
         game.setStatus(GameStatus.IN_PROGRESS);
+        game.setWhiteRatingBefore(590);
+        game.setWhiteRatingChange(20);
+        game.setBlackRatingBefore(600);
+        game.setBlackRatingChange(-20);
         game.applyTimeControl(TimeControlDTO.DEFAULT);
 
         finalizationService.finish(game, GameResult.WHITE_WINS, GameEndReason.CHECKMATE);
@@ -57,6 +66,8 @@ class GameFinalizationServiceTest {
         verify(skillLevelService).refresh(2L, TimeControlCategory.RAPID);
         verify(antiCheatService).analyze(game);
         verify(gameRepository).save(game);
+        verify(applicationEventPublisher).publishEvent(new GameFinishedEvent(
+                50L, 1L, 2L, GameResult.WHITE_WINS, GameEndReason.CHECKMATE, 610, 580));
     }
 
     @Test

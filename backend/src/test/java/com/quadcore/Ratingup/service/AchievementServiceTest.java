@@ -14,6 +14,7 @@ import com.quadcore.Ratingup.model.profile.User;
 import com.quadcore.Ratingup.model.profile.UserAchievement;
 import com.quadcore.Ratingup.repository.AchievementRepository;
 import com.quadcore.Ratingup.repository.UserAchievementRepository;
+import com.quadcore.Ratingup.repository.UserAchievementSourceRepository;
 import com.quadcore.Ratingup.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -45,6 +46,9 @@ class AchievementServiceTest {
     private AchievementRepository achievementRepository;
 
     @Mock
+    private UserAchievementSourceRepository userAchievementSourceRepository;
+
+    @Mock
     private ApplicationEventPublisher applicationEventPublisher;
 
     @InjectMocks
@@ -74,9 +78,10 @@ class AchievementServiceTest {
     @Test
     @DisplayName("O objetivo é desbloquear a conquista, dar XP ao usuário e emitir evento caso alcance a meta da conquista")
     void deveDesbloquearConquistaComSucesso() {
+        UserAchievement emptyProgress = emptyProgress();
         when(achievementRepository.findByCode("FIRST_MATCH")).thenReturn(Optional.of(achievement));
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
-        when(userAchievementRepository.findByUserIdAndAchievementId(1L, 10L)).thenReturn(Optional.empty());
+        when(userAchievementRepository.findForUpdate(1L, 10L)).thenReturn(Optional.of(emptyProgress));
         when(userAchievementRepository.save(any(UserAchievement.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         UserAchievement result = achievementService.updateUserAchievement(1L, "FIRST_MATCH", 1);
@@ -85,6 +90,7 @@ class AchievementServiceTest {
         assertNotNull(result.getCompletedAt(), "A data de conclusão não deve ser nula");
         assertEquals(50, user.getExperience(), "O usuário deveria ter recebido 50 de experiência(XP)");
 
+        verify(userAchievementRepository).insertIfAbsent(1L, 10L);
         verify(userRepository, times(1)).save(user);
         verify(applicationEventPublisher, times(1)).publishEvent(any(AchievementUnlockedEvent.class));
     }
@@ -93,10 +99,11 @@ class AchievementServiceTest {
     @DisplayName("Deve somar progresso mas não desbloquear se não atingir a meta")
     void deveSomarProgressoSemDesbloquear() {
         achievement.setTargetValue(10);
+        UserAchievement emptyProgress = emptyProgress();
 
         when(achievementRepository.findByCode("COMPLETE_10_LESSONS")).thenReturn(Optional.of(achievement));
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
-        when(userAchievementRepository.findByUserIdAndAchievementId(1L, 10L)).thenReturn(Optional.empty());
+        when(userAchievementRepository.findForUpdate(1L, 10L)).thenReturn(Optional.of(emptyProgress));
         when(userAchievementRepository.save(any(UserAchievement.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         UserAchievement result = achievementService.updateUserAchievement(1L, "COMPLETE_10_LESSONS", 1);
@@ -120,7 +127,7 @@ class AchievementServiceTest {
 
         when(achievementRepository.findByCode("FIRST_MATCH")).thenReturn(Optional.of(achievement));
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
-        when(userAchievementRepository.findByUserIdAndAchievementId(1L, 10L)).thenReturn(Optional.of(oldProgress));
+        when(userAchievementRepository.findForUpdate(1L, 10L)).thenReturn(Optional.of(oldProgress));
 
         UserAchievement result = achievementService.updateUserAchievement(1L, "FIRST_MATCH", 1);
 
@@ -130,6 +137,95 @@ class AchievementServiceTest {
         verify(userRepository, never()).save(any());
         verify(userAchievementRepository, never()).save(any());
         verify(applicationEventPublisher, never()).publishEvent(any());
+    }
+
+    @Test
+    @DisplayName("Deve aplicar clamp ao targetValue e ignorar incremento não positivo")
+    void deveAplicarClampEIgnorarIncrementoInvalido() {
+        achievement.setTargetValue(10);
+        UserAchievement existing = emptyProgress();
+        existing.setCurrentProgress(8);
+
+        when(achievementRepository.findByCode("COMPLETE_10_LESSONS")).thenReturn(Optional.of(achievement));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userAchievementRepository.findForUpdate(1L, 10L)).thenReturn(Optional.of(existing));
+        when(userAchievementRepository.save(any(UserAchievement.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        UserAchievement result = achievementService.updateUserAchievement(1L, "COMPLETE_10_LESSONS", 5);
+        assertEquals(10, result.getCurrentProgress());
+        assertTrue(result.isCompleted());
+        assertEquals(50, user.getExperience());
+
+        when(userAchievementRepository.findByUserIdAndAchievementCode(1L, "COMPLETE_10_LESSONS"))
+                .thenReturn(Optional.of(result));
+        UserAchievement ignored = achievementService.updateUserAchievement(1L, "COMPLETE_10_LESSONS", 0);
+        assertSame(result, ignored);
+    }
+
+    @Test
+    @DisplayName("Deve avaliar limiar absoluto de forma monotônica sem regredir progresso")
+    void deveAvaliarLimiarAbsolutoDeFormaMonotonica() {
+        achievement.setCode("REACH_RATING_600");
+        achievement.setType(AchievementType.MILESTONE);
+        achievement.setTargetValue(600);
+        UserAchievement progress = emptyProgress();
+        progress.setCurrentProgress(520);
+
+        when(achievementRepository.findByCode("REACH_RATING_600")).thenReturn(Optional.of(achievement));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userAchievementRepository.findForUpdate(1L, 10L)).thenReturn(Optional.of(progress));
+        when(userAchievementRepository.save(any(UserAchievement.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        // Valor observado menor não regride nem salva
+        UserAchievement unchanged = achievementService.updateUserAchievementAbsolute(1L, "REACH_RATING_600", 480);
+        assertEquals(520, unchanged.getCurrentProgress());
+        verify(userAchievementRepository, never()).save(any());
+
+        // Valor igual ou acima da meta aplica clamp e desbloqueia
+        UserAchievement unlocked = achievementService.updateUserAchievementAbsolute(1L, "REACH_RATING_600", 640);
+        assertEquals(600, unlocked.getCurrentProgress());
+        assertTrue(unlocked.isCompleted());
+        assertEquals(50, user.getExperience());
+        verify(applicationEventPublisher, times(1)).publishEvent(any(AchievementUnlockedEvent.class));
+    }
+
+    @Test
+    @DisplayName("Deve deduplicar evento por sourceKey e ignorar ausências sem lançar exceção")
+    void deveDeduplicarPorSourceKeyETratarAusencias() {
+        achievement.setTargetValue(10);
+        UserAchievement empty = emptyProgress();
+
+        when(achievementRepository.findByCode("COMPLETE_10_LESSONS")).thenReturn(Optional.of(achievement));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userAchievementSourceRepository.registerSourceIfAbsent(1L, "COMPLETE_10_LESSONS", "LESSON:1:1"))
+                .thenReturn(1)
+                .thenReturn(0);
+        when(userAchievementRepository.findForUpdate(1L, 10L)).thenReturn(Optional.of(empty));
+        when(userAchievementRepository.save(any(UserAchievement.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Optional<UserAchievement> first = achievementService.evaluateIncremental(
+                1L, "COMPLETE_10_LESSONS", 1, "LESSON:1:1");
+        assertTrue(first.isPresent());
+        assertEquals(1, first.get().getCurrentProgress());
+
+        Optional<UserAchievement> duplicate = achievementService.evaluateIncremental(
+                1L, "COMPLETE_10_LESSONS", 1, "LESSON:1:1");
+        assertTrue(duplicate.isEmpty());
+        verify(userAchievementRepository, times(1)).save(any());
+
+        when(achievementRepository.findByCode("MISSING")).thenReturn(Optional.empty());
+        assertTrue(achievementService.evaluateIncremental(1L, "MISSING", 1, "X").isEmpty());
+        assertTrue(achievementService.evaluateAbsolute(1L, "MISSING", 600).isEmpty());
+        assertTrue(achievementService.evaluateAbsolute(null, "MISSING", 600).isEmpty());
+    }
+
+    private UserAchievement emptyProgress() {
+        UserAchievement ua = new UserAchievement();
+        ua.setUser(user);
+        ua.setAchievement(achievement);
+        ua.setCurrentProgress(0);
+        ua.setCompleted(false);
+        return ua;
     }
 
     @Test

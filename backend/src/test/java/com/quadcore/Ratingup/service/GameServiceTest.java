@@ -50,6 +50,9 @@ class GameServiceTest {
     @Mock
     private GameEventPublisher publisher;
 
+    @Mock
+    private org.springframework.context.ApplicationEventPublisher applicationEventPublisher;
+
     private GameSessionService sessionService;
     private GameService gameService;
 
@@ -59,7 +62,7 @@ class GameServiceTest {
                 gameRepository, gameMoveRepository, finalizationService, publisher);
         gameService = new GameService(
                 gameRepository, userRepository, playerRatingRepository,
-                finalizationService, sessionService, publisher);
+                finalizationService, sessionService, publisher, applicationEventPublisher);
     }
 
     private Game inProgressGame(Long id, String fen, int moveNumber, int initialSec) {

@@ -7,6 +7,7 @@ import com.quadcore.Ratingup.dto.board.SubtopicPracticeSessionResponseDTO;
 import com.quadcore.Ratingup.dto.board.SubtopicTypeResponseDto;
 import com.quadcore.Ratingup.enums.BoardStatus;
 import com.quadcore.Ratingup.enums.SubtopicType;
+import com.quadcore.Ratingup.event.BoardPracticeCompletedEvent;
 import com.quadcore.Ratingup.model.board.SubtopicPracticeSession;
 import com.quadcore.Ratingup.model.book.Subtopics;
 import com.quadcore.Ratingup.repository.SubtopicPracticeSessionRepository;
@@ -18,6 +19,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.util.Optional;
 
@@ -35,6 +37,9 @@ public class SubtopicPracticeSessionServiceTest {
 
     @Mock
     private SubtopicPracticeSessionRepository sessionRepository;
+
+    @Mock
+    private ApplicationEventPublisher applicationEventPublisher;
 
     @InjectMocks
     private SubtopicPracticeSessionService service;
@@ -113,6 +118,7 @@ public class SubtopicPracticeSessionServiceTest {
 
         assertNotNull(dto);
         verify(sessionRepository, times(1)).save(any());
+        verify(applicationEventPublisher).publishEvent(new BoardPracticeCompletedEvent(1L, 1L));
     }
 
     @Test

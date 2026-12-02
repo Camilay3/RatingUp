@@ -2,6 +2,7 @@ package com.quadcore.Ratingup.service;
 
 import com.quadcore.Ratingup.dto.progresso.ProgressResponseDTO;
 import com.quadcore.Ratingup.dto.progresso.ProgressUpdateDTO;
+import com.quadcore.Ratingup.event.LessonCompletedEvent;
 import com.quadcore.Ratingup.exception.BusinessRuleViolationException;
 import com.quadcore.Ratingup.model.book.Chapters;
 import com.quadcore.Ratingup.model.book.Subtopics;
@@ -17,6 +18,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.util.Optional;
 
@@ -37,6 +39,9 @@ class ProgressServiceTest {
     
     @Mock
     private ChaptersRepository chaptersRepository;
+
+    @Mock
+    private ApplicationEventPublisher applicationEventPublisher;
 
     @InjectMocks
     private ProgressService progressService;
@@ -99,6 +104,7 @@ class ProgressServiceTest {
         assertThat(response.chapter()).isEqualTo(1);
         assertThat(response.subtopic()).isEqualTo(2);
         verify(progressRepository, times(1)).save(any(Progress.class));
+        verify(applicationEventPublisher).publishEvent(new LessonCompletedEvent(1L, 1, 1, false));
     }
 
     @Test
@@ -122,6 +128,7 @@ class ProgressServiceTest {
         assertThat(response.chapter()).isEqualTo(2);
         assertThat(response.subtopic()).isEqualTo(1);
         verify(progressRepository, times(1)).save(any(Progress.class));
+        verify(applicationEventPublisher).publishEvent(new LessonCompletedEvent(1L, 1, 1, true));
     }
 
     @Test
