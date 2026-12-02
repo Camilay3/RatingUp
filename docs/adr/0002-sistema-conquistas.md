@@ -201,6 +201,6 @@ Ajustes identificados na auditoria da implementação atual para serem corrigido
 | Expansão do modelo (`V25`), catálogo inicial de seeds e correção do DTO `title` | Implementado | `V25__Expand_achievements_model_and_seeds.sql`, `AchievementResponseDTO`, `UserAchievementResponseDTO` |
 | Motor de avaliação, deduplicação (`V26`), idempotência e detector tático | Implementado | `AchievementService`, `AchievementEventListener`, `UserAchievementSource` (`V26`), `TacticalPatternDetector` |
 | Emissão de eventos no login, livro, quizzes, práticas e multiplayer | Implementado | `UserService`, `ProgressService`, `SubtopicPracticeSessionService`, `MultipleChoiceService`, `GameFinalizationService`, `GameService` |
-| Vitrine no perfil e modal de desbloqueio | Implementado | `Achievements`, `AchievementNotifierService`, `AchievementsUnlocked` |
+| Vitrine responsiva no perfil, toast animado com fila e interceptor de tráfego | Implementado | `Achievements`, `AchievementToastComponent`, `AchievementNotifierService`, `achievementTrafficInterceptor` |
 | ADR e definição formal da arquitetura | Implementado | Este documento (`docs/adr/0002-sistema-conquistas.md`) |
-| Ajustes de UI e testes E2E do fluxo completo | Planejado | Tratamento de erro em `Achievements`, Jest e Robot Framework |
+| Cobertura Jest e testes de integração E2E | Implementado | Specs Angular/Jest e `tests/api/achievements_tests.robot` |
