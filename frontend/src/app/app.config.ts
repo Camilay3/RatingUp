@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 
 import { routes } from './app.routes';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { achievementTrafficInterceptor } from './core/interceptors/achievement-traffic.interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -23,7 +24,8 @@ export const appConfig: ApplicationConfig = {
 
           const authReq = req.clone({ withCredentials: true });
           return next(authReq);
-        }
+        },
+        achievementTrafficInterceptor,
       ])
     )
   ]
