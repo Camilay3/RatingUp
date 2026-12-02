@@ -12,7 +12,10 @@ import com.quadcore.Ratingup.model.profile.User;
 import com.quadcore.Ratingup.model.profile.UserAchievement;
 import com.quadcore.Ratingup.repository.AchievementRepository;
 import com.quadcore.Ratingup.repository.UserAchievementRepository;
+import com.quadcore.Ratingup.repository.UserAchievementSourceRepository;
 import com.quadcore.Ratingup.repository.UserRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,23 +23,29 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
 @Service
 public class AchievementService {
+    private static final Logger log = LoggerFactory.getLogger(AchievementService.class);
+
     private final UserRepository userRepository;
     private final UserAchievementRepository userAchievementRepository;
     private final AchievementRepository achievementRepository;
+    private final UserAchievementSourceRepository userAchievementSourceRepository;
     private final ApplicationEventPublisher applicationEventPublisher;
 
     public AchievementService(
             UserRepository userRepository,
             UserAchievementRepository userAchievementRepository,
             AchievementRepository achievementRepository,
+            UserAchievementSourceRepository userAchievementSourceRepository,
             ApplicationEventPublisher applicationEventPublisher
     ) {
         this.userRepository = userRepository;
         this.userAchievementRepository = userAchievementRepository;
         this.achievementRepository = achievementRepository;
+        this.userAchievementSourceRepository = userAchievementSourceRepository;
         this.applicationEventPublisher = applicationEventPublisher;
     }
 
@@ -91,29 +100,141 @@ public class AchievementService {
 
     @Transactional
     public UserAchievement updateUserAchievement(Long userId, String achievementCode, int incrementProgress) {
+        if (incrementProgress <= 0) {
+            return userAchievementRepository.findByUserIdAndAchievementCode(userId, achievementCode).orElse(null);
+        }
+
         Achievement achievement = achievementRepository.findByCode(achievementCode)
-                .orElseThrow(() -> new RuntimeException("Conquista não encontrada."));
+                .orElseThrow(() -> new ResourceNotFoundException("Conquista não encontrada.", "ACHIEVEMENT_NOT_FOUND"));
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("Usuário não encontrado."));
+                .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado.", "USER_NOT_FOUND"));
 
-        UserAchievement userAchievement = userAchievementRepository
-                .findByUserIdAndAchievementId(userId, achievement.getId())
-                .orElseGet(() -> {
-                    UserAchievement newAchievement = new UserAchievement();
-                    newAchievement.setUser(user);
-                    newAchievement.setAchievement(achievement);
-                    newAchievement.setCurrentProgress(0);
-                    newAchievement.setCompleted(false);
-                    return newAchievement;
-                });
+        return applyIncrementalProgress(user, achievement, incrementProgress);
+    }
 
-        if (userAchievement.isCompleted()){
+    @Transactional
+    public UserAchievement updateUserAchievementAbsolute(Long userId, String achievementCode, int observedValue) {
+        if (observedValue <= 0) {
+            return userAchievementRepository.findByUserIdAndAchievementCode(userId, achievementCode).orElse(null);
+        }
+
+        Achievement achievement = achievementRepository.findByCode(achievementCode)
+                .orElseThrow(() -> new ResourceNotFoundException("Conquista não encontrada.", "ACHIEVEMENT_NOT_FOUND"));
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado.", "USER_NOT_FOUND"));
+
+        return applyAbsoluteProgress(user, achievement, observedValue);
+    }
+
+    /**
+     * Avalia conquista incremental a partir de evento de domínio com deduplicação por origem (sourceKey).
+     * Não lança exceção se conquista ou usuário não forem encontrados, preservando o fluxo principal.
+     */
+    @Transactional
+    public Optional<UserAchievement> evaluateIncremental(
+            Long userId,
+            String achievementCode,
+            int incrementProgress,
+            String sourceKey
+    ) {
+        if (userId == null || incrementProgress <= 0) {
+            return Optional.empty();
+        }
+
+        Optional<Achievement> achievementOpt = achievementRepository.findByCode(achievementCode);
+        if (achievementOpt.isEmpty()) {
+            log.warn("Conquista {} não encontrada no catálogo para avaliação incremental.", achievementCode);
+            return Optional.empty();
+        }
+
+        Optional<User> userOpt = userRepository.findById(userId);
+        if (userOpt.isEmpty()) {
+            log.warn("Usuário {} não encontrado para avaliação da conquista {}.", userId, achievementCode);
+            return Optional.empty();
+        }
+
+        if (sourceKey != null && !sourceKey.isBlank()) {
+            int inserted = userAchievementSourceRepository.registerSourceIfAbsent(userId, achievementCode, sourceKey);
+            if (inserted == 0) {
+                return Optional.empty();
+            }
+        }
+
+        return Optional.of(applyIncrementalProgress(userOpt.get(), achievementOpt.get(), incrementProgress));
+    }
+
+    /**
+     * Avalia conquista de limiar/estado absoluto de forma monotônica e idempotente.
+     * Não lança exceção se conquista ou usuário não forem encontrados.
+     */
+    @Transactional
+    public Optional<UserAchievement> evaluateAbsolute(Long userId, String achievementCode, int observedValue) {
+        if (userId == null || observedValue <= 0) {
+            return Optional.empty();
+        }
+
+        Optional<Achievement> achievementOpt = achievementRepository.findByCode(achievementCode);
+        if (achievementOpt.isEmpty()) {
+            log.warn("Conquista {} não encontrada no catálogo para avaliação absoluta.", achievementCode);
+            return Optional.empty();
+        }
+
+        Optional<User> userOpt = userRepository.findById(userId);
+        if (userOpt.isEmpty()) {
+            log.warn("Usuário {} não encontrado para avaliação da conquista {}.", userId, achievementCode);
+            return Optional.empty();
+        }
+
+        return Optional.of(applyAbsoluteProgress(userOpt.get(), achievementOpt.get(), observedValue));
+    }
+
+    private UserAchievement applyIncrementalProgress(User user, Achievement achievement, int incrementProgress) {
+        UserAchievement userAchievement = lockOrCreateProgress(user, achievement);
+        if (userAchievement.isCompleted()) {
             return userAchievement;
         }
 
-        userAchievement.setCurrentProgress(userAchievement.getCurrentProgress() + incrementProgress);
+        int updatedProgress = Math.min(
+                achievement.getTargetValue(),
+                userAchievement.getCurrentProgress() + incrementProgress
+        );
+        userAchievement.setCurrentProgress(updatedProgress);
+        completeIfReached(user, achievement, userAchievement);
+        return userAchievementRepository.save(userAchievement);
+    }
 
-        if (userAchievement.getCurrentProgress() >= achievement.getTargetValue()){
+    private UserAchievement applyAbsoluteProgress(User user, Achievement achievement, int observedValue) {
+        UserAchievement userAchievement = lockOrCreateProgress(user, achievement);
+        if (userAchievement.isCompleted()) {
+            return userAchievement;
+        }
+
+        int targetProgress = Math.min(achievement.getTargetValue(), observedValue);
+        if (targetProgress <= userAchievement.getCurrentProgress()) {
+            return userAchievement;
+        }
+
+        userAchievement.setCurrentProgress(targetProgress);
+        completeIfReached(user, achievement, userAchievement);
+        return userAchievementRepository.save(userAchievement);
+    }
+
+    private UserAchievement lockOrCreateProgress(User user, Achievement achievement) {
+        userAchievementRepository.insertIfAbsent(user.getId(), achievement.getId());
+        return userAchievementRepository
+                .findForUpdate(user.getId(), achievement.getId())
+                .orElseGet(() -> {
+                    UserAchievement empty = new UserAchievement();
+                    empty.setUser(user);
+                    empty.setAchievement(achievement);
+                    empty.setCurrentProgress(0);
+                    empty.setCompleted(false);
+                    return empty;
+                });
+    }
+
+    private void completeIfReached(User user, Achievement achievement, UserAchievement userAchievement) {
+        if (userAchievement.getCurrentProgress() >= achievement.getTargetValue()) {
             userAchievement.setCompleted(true);
             userAchievement.setCompletedAt(LocalDateTime.now());
 
@@ -122,6 +243,5 @@ public class AchievementService {
 
             applicationEventPublisher.publishEvent(new AchievementUnlockedEvent(user, achievement));
         }
-        return userAchievementRepository.save(userAchievement);
     }
 }
