@@ -84,7 +84,7 @@ class AchievementControllerTest {
                 25,
                 null
         );
-        when(achievementService.listAchievements(null)).thenReturn(List.of(dto));
+        when(achievementService.listAchievements(null, null)).thenReturn(List.of(dto));
 
         mockMvc.perform(get("/achievement"))
                 .andExpect(status().isOk())
@@ -97,14 +97,24 @@ class AchievementControllerTest {
     }
 
     @Test
-    void getAllAchievements_WithCategoryFilter_ShouldDelegateFilter() throws Exception {
-        when(achievementService.listAchievements(AchievementCategory.THEORETICAL)).thenReturn(List.of());
+    void getAllAchievements_WithCategoryAndTypeFilters_ShouldDelegateFilters() throws Exception {
+        when(achievementService.listAchievements(AchievementCategory.THEORETICAL, null)).thenReturn(List.of());
+        when(achievementService.listAchievements(AchievementCategory.CONSISTENCY, AchievementType.ONE_SHOT))
+                .thenReturn(List.of());
 
         mockMvc.perform(get("/achievement").param("category", "THEORETICAL"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isArray());
 
-        verify(achievementService).listAchievements(AchievementCategory.THEORETICAL);
+        verify(achievementService).listAchievements(AchievementCategory.THEORETICAL, null);
+
+        mockMvc.perform(get("/achievement")
+                        .param("category", "CONSISTENCY")
+                        .param("type", "ONE_SHOT"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray());
+
+        verify(achievementService).listAchievements(AchievementCategory.CONSISTENCY, AchievementType.ONE_SHOT);
     }
 
     @Test
@@ -151,7 +161,8 @@ class AchievementControllerTest {
                 200,
                 "Teórico"
         );
-        when(achievementService.getUserAchievements(1L, false)).thenReturn(List.of(dto));
+        when(achievementService.getUserAchievements(1L, false, null)).thenReturn(List.of(dto));
+        when(achievementService.getUserAchievements(1L, true, AchievementCategory.THEORETICAL)).thenReturn(List.of(dto));
 
         mockMvc.perform(get("/achievement/me"))
                 .andExpect(status().isOk())
@@ -161,22 +172,38 @@ class AchievementControllerTest {
                 .andExpect(jsonPath("$[0].isCompleted").value(true))
                 .andExpect(jsonPath("$[0].rewardTitle").value("Teórico"));
 
+        mockMvc.perform(get("/achievement/me")
+                        .param("onlyCompleted", "true")
+                        .param("category", "THEORETICAL"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].code").value("COMPLETE_10_LESSONS"));
+        verify(achievementService).getUserAchievements(1L, true, AchievementCategory.THEORETICAL);
+
         mockedUser = null;
         mockMvc.perform(get("/achievement/me"))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
-    void getOtherUserAchievement_ShouldRespectOnlyCompletedParam() throws Exception {
-        when(achievementService.getUserAchievements(2L, true)).thenReturn(List.of());
-        when(achievementService.getUserAchievements(2L, false)).thenReturn(List.of());
+    void getOtherUserAchievement_ShouldRespectFiltersAndReturn404WhenMissing() throws Exception {
+        when(achievementService.getOtherUserAchievements(2L, true, null)).thenReturn(List.of());
+        when(achievementService.getOtherUserAchievements(2L, false, AchievementCategory.CONSISTENCY))
+                .thenReturn(List.of());
+        when(achievementService.getOtherUserAchievements(999L, true, null))
+                .thenThrow(new ResourceNotFoundException("Usuário não encontrado.", "USER_NOT_FOUND"));
 
         mockMvc.perform(get("/achievement/users/2"))
                 .andExpect(status().isOk());
-        verify(achievementService).getUserAchievements(2L, true);
+        verify(achievementService).getOtherUserAchievements(2L, true, null);
 
-        mockMvc.perform(get("/achievement/users/2").param("onlyCompleted", "false"))
+        mockMvc.perform(get("/achievement/users/2")
+                        .param("onlyCompleted", "false")
+                        .param("category", "CONSISTENCY"))
                 .andExpect(status().isOk());
-        verify(achievementService).getUserAchievements(2L, false);
+        verify(achievementService).getOtherUserAchievements(2L, false, AchievementCategory.CONSISTENCY);
+
+        mockMvc.perform(get("/achievement/users/999"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("USER_NOT_FOUND"));
     }
 }

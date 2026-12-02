@@ -229,6 +229,47 @@ class AchievementServiceTest {
     }
 
     @Test
+    @DisplayName("Deve filtrar catálogo por categoria e tipo de conquista")
+    void deveFiltrarCatalogoPorCategoriaETipo() {
+        when(achievementRepository.findByTypeOrderByIdAsc(AchievementType.MILESTONE)).thenReturn(List.of(achievement));
+        when(achievementRepository.findByCategoryAndTypeOrderByIdAsc(
+                AchievementCategory.CONSISTENCY, AchievementType.ONE_SHOT))
+                .thenReturn(List.of(achievement));
+
+        assertEquals(1, achievementService.listAchievements(null, AchievementType.MILESTONE).size());
+        assertEquals(1, achievementService.listAchievements(
+                AchievementCategory.CONSISTENCY, AchievementType.ONE_SHOT).size());
+
+        verify(achievementRepository).findByTypeOrderByIdAsc(AchievementType.MILESTONE);
+        verify(achievementRepository).findByCategoryAndTypeOrderByIdAsc(
+                AchievementCategory.CONSISTENCY, AchievementType.ONE_SHOT);
+    }
+
+    @Test
+    @DisplayName("Deve filtrar conquistas do usuário por categoria e validar existência ao consultar terceiros")
+    void deveFiltrarConquistasPorCategoriaEValidarTerceiro() {
+        UserAchievement ua = emptyProgress();
+        ua.setCompleted(true);
+
+        when(userAchievementRepository.findByUserIdAndAchievementCategory(1L, AchievementCategory.THEORETICAL))
+                .thenReturn(List.of(ua));
+        when(userAchievementRepository.findByUserIdAndIsCompletedTrueAndAchievementCategory(
+                1L, AchievementCategory.THEORETICAL))
+                .thenReturn(List.of(ua));
+        when(userRepository.existsById(2L)).thenReturn(true);
+        when(userRepository.existsById(999L)).thenReturn(false);
+        when(userAchievementRepository.findByUserIdAndIsCompletedTrue(2L)).thenReturn(List.of(ua));
+
+        assertEquals(1, achievementService.getUserAchievements(1L, false, AchievementCategory.THEORETICAL).size());
+        assertEquals(1, achievementService.getUserAchievements(1L, true, AchievementCategory.THEORETICAL).size());
+        assertEquals(1, achievementService.getOtherUserAchievements(2L, true, null).size());
+
+        ResourceNotFoundException ex = assertThrows(ResourceNotFoundException.class,
+                () -> achievementService.getOtherUserAchievements(999L, true, null));
+        assertEquals("USER_NOT_FOUND", ex.getErrorCode());
+    }
+
+    @Test
     @DisplayName("Deve listar todo o catálogo ordenado quando categoria não for informada")
     void deveListarTodasAsConquistasQuandoCategoriaNula() {
         when(achievementRepository.findAllByOrderByCategoryAscIdAsc()).thenReturn(List.of(achievement));
