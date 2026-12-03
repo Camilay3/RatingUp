@@ -229,6 +229,12 @@
 
 /* Sistema de botões isolado do painel admin (evita vazamento da regra global de button) */
 :host ::ng-deep .admin-shell.admin-shell.admin-shell.admin-shell.admin-shell {
+	select {
+		color-scheme: light;
+		color: var(--primary);
+		option { background: var(--white); color: var(--primary); }
+	}
+
 	button:not(.action-btn) {
 		width: fit-content;
 		min-width: 0;
