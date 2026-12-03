@@ -25,5 +25,7 @@ public record GameStateDTO(
         long blackTimeMs,
         boolean opponentDisconnected,
         Long opponentReconnectRemainingSeconds,
-        List<String> movesPlayed
+        List<String> movesPlayed,
+        String myTitle,
+        String opponentTitle
 ) {}

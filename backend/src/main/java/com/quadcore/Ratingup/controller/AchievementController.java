@@ -1,7 +1,9 @@
 package com.quadcore.Ratingup.controller;
 
 import com.quadcore.Ratingup.dto.achievement.AchievementResponseDTO;
+import com.quadcore.Ratingup.dto.achievement.UpdateActiveTitleRequestDTO;
 import com.quadcore.Ratingup.dto.achievement.UserAchievementResponseDTO;
+import com.quadcore.Ratingup.dto.profile.ProfileResponseDTO;
 import com.quadcore.Ratingup.enums.AchievementCategory;
 import com.quadcore.Ratingup.enums.AchievementType;
 import com.quadcore.Ratingup.model.profile.User;
@@ -11,10 +13,13 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -89,6 +94,45 @@ public class AchievementController {
             return ResponseEntity.status(401).build();
         }
         return ResponseEntity.ok(achievementService.getUserAchievements(user.getId(), onlyCompleted, category));
+    }
+
+    @Operation(
+            summary = "Lista os títulos desbloqueados pelo usuário autenticado",
+            description = "Retorna apenas os títulos de conquistas já concluídas pelo usuário logado (incluindo o título inicial padrão)"
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Títulos desbloqueados retornados com sucesso"),
+            @ApiResponse(responseCode = "401", description = "Usuário não autenticado")
+    })
+    @GetMapping("/me/titles")
+    public ResponseEntity<List<String>> getMyUnlockedTitles(
+            @Parameter(hidden = true) @AuthenticationPrincipal User user
+    ) {
+        if (user == null) {
+            return ResponseEntity.status(401).build();
+        }
+        return ResponseEntity.ok(achievementService.getUnlockedTitles(user.getId()));
+    }
+
+    @Operation(
+            summary = "Atualiza o título ativo do usuário autenticado",
+            description = "Define o título exibido no perfil e nas partidas multiplayer dentre os títulos já desbloqueados pelo usuário"
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Título atualizado com sucesso"),
+            @ApiResponse(responseCode = "400", description = "Título inválido"),
+            @ApiResponse(responseCode = "401", description = "Usuário não autenticado"),
+            @ApiResponse(responseCode = "422", description = "Título ainda não desbloqueado pelo usuário")
+    })
+    @PatchMapping("/me/title")
+    public ResponseEntity<ProfileResponseDTO> updateMyActiveTitle(
+            @Parameter(hidden = true) @AuthenticationPrincipal User user,
+            @Valid @RequestBody UpdateActiveTitleRequestDTO dto
+    ) {
+        if (user == null) {
+            return ResponseEntity.status(401).build();
+        }
+        return ResponseEntity.ok(achievementService.updateActiveTitle(user.getId(), dto.title()));
     }
 
     @Operation(

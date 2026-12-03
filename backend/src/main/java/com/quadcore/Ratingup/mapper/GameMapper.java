@@ -82,7 +82,8 @@ public class GameMapper {
 
     public static GameStateDTO toState(Game game, Side turn, Side myColor,
                                        BoardStatus boardStatus, String opponentNickname,
-                                       Integer myRating, Integer opponentRating) {
+                                       Integer myRating, Integer opponentRating,
+                                       String myTitle, String opponentTitle) {
         Integer myChange = myColor == Side.WHITE ? game.getWhiteRatingChange() : game.getBlackRatingChange();
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime opponentDisconnectedAt = myColor == Side.WHITE
@@ -107,7 +108,7 @@ public class GameMapper {
                 game.getResult(), game.getEndReason(), myChange,
                 myRating, opponentRating,
                 game.remainingMs(Side.WHITE, now), game.remainingMs(Side.BLACK, now),
-                opponentDisconnected, remainingGraceSeconds, moves);
+                opponentDisconnected, remainingGraceSeconds, moves, myTitle, opponentTitle);
     }
 
     public static GameMoveResponseDTO toMoveDTO(GameMove move) {

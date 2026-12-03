@@ -276,15 +276,22 @@ public class GameService {
         Board board = new Board();
         board.loadFromFen(game.getCurrentFen());
 
+        User me = userRepository.findById(userId).orElse(null);
+        String myTitle = titleOf(me);
+
         Long opponentId = mySide == Side.WHITE ? game.getBlackPlayerId() : game.getWhitePlayerId();
-        String opponent = opponentId == null ? null : nickname(opponentId);
+        User opponentUser = opponentId == null ? null : userRepository.findById(opponentId).orElse(null);
+        String opponent = opponentId == null
+                ? null
+                : (opponentUser != null && opponentUser.getNickname() != null ? opponentUser.getNickname() : "Jogador");
+        String opponentTitle = opponentId == null ? null : titleOf(opponentUser);
 
         TimeControlCategory category = game.getTimeControlCategory();
         Integer myRating = ratingOf(userId, category);
         Integer opponentRating = opponentId == null ? null : ratingOf(opponentId, category);
 
         return GameMapper.toState(game, board.getSideToMove(), mySide, statusOf(board),
-                opponent, myRating, opponentRating);
+                opponent, myRating, opponentRating, myTitle, opponentTitle);
     }
 
     private BoardStatus statusOf(Board board) {
@@ -309,6 +316,12 @@ public class GameService {
 
     private String nickname(Long userId) {
         return userRepository.findById(userId).map(User::getNickname).orElse("Jogador");
+    }
+
+    private String titleOf(User user) {
+        return user != null && user.getActiveTitle() != null && !user.getActiveTitle().isBlank()
+                ? user.getActiveTitle()
+                : User.DEFAULT_TITLE;
     }
 
     private Game findGame(Long gameId) {

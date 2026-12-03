@@ -3,9 +3,11 @@ package com.quadcore.Ratingup.service;
 import com.quadcore.Ratingup.dto.achievement.AchievementResponseDTO;
 import com.quadcore.Ratingup.dto.achievement.CreateAchievementRequestDTO;
 import com.quadcore.Ratingup.dto.achievement.UserAchievementResponseDTO;
+import com.quadcore.Ratingup.dto.profile.ProfileResponseDTO;
 import com.quadcore.Ratingup.enums.AchievementCategory;
 import com.quadcore.Ratingup.enums.AchievementType;
 import com.quadcore.Ratingup.event.AchievementUnlockedEvent;
+import com.quadcore.Ratingup.exception.BusinessRuleViolationException;
 import com.quadcore.Ratingup.exception.ConflictException;
 import com.quadcore.Ratingup.exception.ResourceNotFoundException;
 import com.quadcore.Ratingup.model.achievement.Achievement;
@@ -22,9 +24,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 
 @Service
 public class AchievementService {
@@ -115,6 +119,39 @@ public class AchievementService {
             throw new ResourceNotFoundException("Usuário não encontrado.", "USER_NOT_FOUND");
         }
         return getUserAchievements(userId, onlyCompleted, category);
+    }
+
+    @Transactional(readOnly = true)
+    public List<String> getUnlockedTitles(Long userId) {
+        Set<String> titles = new LinkedHashSet<>();
+        titles.add(User.DEFAULT_TITLE);
+        for (UserAchievement ua : userAchievementRepository.findByUserIdAndIsCompletedTrue(userId)) {
+            if (ua.getAchievement() != null && ua.getAchievement().getRewardTitle() != null) {
+                String rewardTitle = ua.getAchievement().getRewardTitle().trim();
+                if (!rewardTitle.isEmpty()) {
+                    titles.add(rewardTitle);
+                }
+            }
+        }
+        return List.copyOf(titles);
+    }
+
+    @Transactional
+    public ProfileResponseDTO updateActiveTitle(Long userId, String rawTitle) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado.", "USER_NOT_FOUND"));
+
+        String normalizedTitle = rawTitle == null ? "" : rawTitle.trim();
+        List<String> unlockedTitles = getUnlockedTitles(userId);
+        if (!unlockedTitles.contains(normalizedTitle)) {
+            throw new BusinessRuleViolationException(
+                    "Você ainda não desbloqueou este título.",
+                    "TITLE_NOT_UNLOCKED"
+            );
+        }
+
+        user.setActiveTitle(normalizedTitle);
+        return new ProfileResponseDTO(userRepository.save(user));
     }
 
     @Transactional
