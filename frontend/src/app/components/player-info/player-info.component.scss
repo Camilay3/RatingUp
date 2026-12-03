@@ -16,6 +16,17 @@
 .peca { width: 0.9rem; height: 0.9rem; border-radius: 50%; background: var(--neutral); flex-shrink: 0; border: 1px solid var(--neutral); }
 .peca.branca { background: var(--white); }
 .nome { color: var(--primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.titulo-jogador {
+	padding: 0.08rem 0.45rem;
+	border-radius: 999px;
+	font-size: 0.72rem;
+	font-weight: 700;
+	background: color-mix(in srgb, var(--accent) 26%, var(--secondary));
+	border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+	color: var(--espresso);
+	white-space: nowrap;
+	flex-shrink: 0;
+}
 .badge-offline {
 	padding: 0.08rem 0.4rem;
 	border-radius: 999px;

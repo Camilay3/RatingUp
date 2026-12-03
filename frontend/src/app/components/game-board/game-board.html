@@ -2,6 +2,7 @@
 	<div class="coluna-tabuleiro">
 		<app-player-info
 			[name]="opponentNickname ?? 'Aguardando adversário...'"
+			[title]="opponentNickname ? opponentTitle : null"
 			[rating]="opponentRating"
 			[color]="opponentColor"
 			[active]="gameStatus === 'IN_PROGRESS' && !isMyTurn"
@@ -14,6 +15,7 @@
 
 		<app-player-info
 			[name]="myNickname || 'Você'"
+			[title]="myTitle"
 			[rating]="myRating"
 			[color]="myColor"
 			[active]="isMyTurn"

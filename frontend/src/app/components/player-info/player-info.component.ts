@@ -9,6 +9,7 @@ import { formatClock, LOW_TIME_MS } from '../../utils/clock';
 })
 export class PlayerInfoComponent {
 	name = input.required<string>();
+	title = input<string | null>(null);
 	rating = input<number | null>(null);
 	color = input<'white' | 'black'>('white');
 	active = input<boolean>(false);

@@ -6,6 +6,7 @@ import { EditProfileComponent } from '../modais/edit-profile/edit-profile.compon
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ChangePasswordComponent } from '../modais/change-password/change-password.component';
 import { AvatarSelectorComponent } from '../modais/avatar-selector/avatar-selector.component';
+import { TitleSelectorComponent } from '../modais/title-selector/title-selector.component';
 import { environment } from '../../../environments/environment';
 import { Achievements } from '../achievements/achievements';
 
@@ -93,6 +94,28 @@ export class ProfileComponent implements OnInit {
 						this.cdr.detectChanges();
 					}
 				})
+			}
+		});
+	}
+
+	abrirTituloModal() {
+		const dialogRef = this.dialog.open(TitleSelectorComponent, {
+			width: '520px',
+			panelClass: 'custom-edit-dialog',
+			disableClose: true,
+			data: {
+				currentTitle: this.user?.activeTitle || 'Iniciante',
+			},
+		});
+
+		dialogRef.afterClosed().subscribe(result => {
+			if (result) {
+				this.authService.me(true).subscribe({
+					next: (resp) => {
+						this.user = resp.data;
+						this.cdr.detectChanges();
+					},
+				});
 			}
 		});
 	}

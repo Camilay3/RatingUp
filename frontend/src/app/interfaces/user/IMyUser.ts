@@ -10,6 +10,7 @@ export interface IMyUser extends IResponse {
 		role: string
 		creationDate: string
 		avatarUrl: string | null
+		activeTitle?: string | null
 	}
 }
 

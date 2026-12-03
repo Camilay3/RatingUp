@@ -2,6 +2,9 @@
 	<span class="peca" [class.branca]="color() === 'white'"
 		  [attr.aria-label]="color() === 'white' ? 'Brancas' : 'Pretas'"></span>
 	<strong class="nome">{{ name() }}</strong>
+	@if (title()) {
+	<span class="titulo-jogador" [title]="'Título: ' + title()">{{ title() }}</span>
+	}
 	@if (disconnected()) {
 	<span class="badge-offline" title="Jogador desconectado">Offline</span>
 	}

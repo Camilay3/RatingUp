@@ -23,4 +23,6 @@ export interface IGameState {
 	opponentDisconnected?: boolean;
 	opponentReconnectRemainingSeconds?: number | null;
 	movesPlayed?: string[];
+	myTitle?: string | null;
+	opponentTitle?: string | null;
 }

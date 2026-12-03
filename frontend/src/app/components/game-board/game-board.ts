@@ -59,8 +59,10 @@ export class GameBoard implements OnInit, OnDestroy {
 	isLoading = true;
 	isResigning = false;
 
-	// nomes, ratings e controle de tempo
+	// nomes, títulos, ratings e controle de tempo
 	myNickname = '';
+	myTitle: string | null = null;
+	opponentTitle: string | null = null;
 	myRating: number | null = null;
 	opponentRating: number | null = null;
 	myRatingChange: number | null = null;
@@ -345,6 +347,7 @@ export class GameBoard implements OnInit, OnDestroy {
 		try {
 			const resp = await firstValueFrom(this.authService.me());
 			this.myNickname = resp.data.nickname;
+			this.myTitle = resp.data.activeTitle ?? 'Iniciante';
 		} catch {
 			// sem o apelido a UI mostra "Você"
 		}
@@ -514,6 +517,8 @@ export class GameBoard implements OnInit, OnDestroy {
 		this.gameStatus = s.gameStatus;
 		this.boardStatus = s.boardStatus;
 		this.opponentNickname = s.opponentNickname;
+		if (s.myTitle) this.myTitle = s.myTitle;
+		this.opponentTitle = s.opponentTitle ?? null;
 
 		this.myRating = s.myRating;
 		this.opponentRating = s.opponentRating;

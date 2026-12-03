@@ -50,4 +50,14 @@ export class AchievementService {
     }
     return this.http.get<UserAchievement[]>(`${this.base}/users/${userId}`, { params });
   }
+
+  /** Títulos desbloqueados pelo usuário autenticado (sempre inclui "Iniciante") */
+  getUnlockedTitles(): Observable<string[]> {
+    return this.http.get<string[]>(`${this.base}/me/titles`);
+  }
+
+  /** Atualiza o título ativo exibido no perfil e nas partidas multiplayer */
+  updateActiveTitle(title: string): Observable<unknown> {
+    return this.http.patch(`${this.base}/me/title`, { title });
+  }
 }

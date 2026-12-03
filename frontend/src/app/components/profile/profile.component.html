@@ -30,6 +30,10 @@
 				<span>Enxadrista:</span>{{ user?.name }}
 				<i (click)="abrirModal('Nome', user?.name)" class="fa-solid fa-pencil"></i>
 			</p>
+			<p class="title-row">
+				<span>Título:</span>{{ user?.activeTitle || 'Iniciante' }}
+				<i (click)="abrirTituloModal()" class="fa-solid fa-pencil" title="Escolher título"></i>
+			</p>
 			<p><span>Email:</span>{{ user?.email }}</p>
 			<p>
 				<span>Telefone:</span>{{ formatPhone(user?.telefone) }}
