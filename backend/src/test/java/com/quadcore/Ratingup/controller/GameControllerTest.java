@@ -84,7 +84,8 @@ class GameControllerTest {
                 0, "WHITE", "WHITE", status, BoardStatus.NORMAL,
                 status == GameStatus.WAITING ? null : "Opponent",
                 600, 0, TimeControlCategory.RAPID,
-                null, null, null, 400, 400, 600_000L, 600_000L, false, null, List.of()
+                null, null, null, 400, 400, 600_000L, 600_000L, false, null, List.of(),
+                "Iniciante", status == GameStatus.WAITING ? null : "Teórico"
         );
     }
 

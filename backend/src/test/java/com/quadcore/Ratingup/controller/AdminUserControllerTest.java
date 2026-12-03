@@ -98,7 +98,7 @@ class AdminUserControllerTest {
     void listUsers_ShouldReturn200() throws Exception {
         ProfileResponseDTO dto = new ProfileResponseDTO(
                 1L, "Admin", "nick", "admin@test.com", "123456789",
-                Roles.ADMIN, LocalDateTime.now(), "avatar", 0, true, false, null);
+                Roles.ADMIN, LocalDateTime.now(), "avatar", 0, true, false, null, "Iniciante");
         Mockito.when(adminUserService.listUsers()).thenReturn(List.of(dto));
 
         mockMvc.perform(get("/admin/contas/listar"))

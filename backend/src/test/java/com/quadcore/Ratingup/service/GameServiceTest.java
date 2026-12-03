@@ -3,6 +3,7 @@ package com.quadcore.Ratingup.service;
 import com.github.bhlangonijr.chesslib.Board;
 import com.quadcore.Ratingup.dto.game.GameEventDTO;
 import com.quadcore.Ratingup.dto.game.GameMoveResquestDTO;
+import com.quadcore.Ratingup.dto.game.GameStateDTO;
 import com.quadcore.Ratingup.dto.game.TimeControlDTO;
 import com.quadcore.Ratingup.enums.BoardStatus;
 import com.quadcore.Ratingup.enums.GameEndReason;
@@ -11,6 +12,7 @@ import com.quadcore.Ratingup.enums.GameStatus;
 import com.quadcore.Ratingup.exception.BusinessRuleViolationException;
 import com.quadcore.Ratingup.model.game.Game;
 import com.quadcore.Ratingup.model.game.GameMove;
+import com.quadcore.Ratingup.model.profile.User;
 import com.quadcore.Ratingup.repository.GameMoveRepository;
 import com.quadcore.Ratingup.repository.GameRepository;
 import com.quadcore.Ratingup.repository.PlayerRatingRepository;
@@ -153,5 +155,28 @@ class GameServiceTest {
         GameEventDTO timeoutEvent = gameService.claimTimeout(31L, 2L);
         assertEquals("TIMEOUT", timeoutEvent.type());
         verify(finalizationService).finish(runningGame, GameResult.BLACK_WINS, GameEndReason.TIMEOUT);
+    }
+
+    @Test
+    void returnsPlayerAndOpponentTitlesInGameState() {
+        Game game = inProgressGame(40L, new Board().getFen(), 0, 600);
+        User white = new User();
+        white.setId(1L);
+        white.setNickname("Brancas");
+        white.setActiveTitle("Estrategista");
+        User black = new User();
+        black.setId(2L);
+        black.setNickname("Pretas");
+        black.setActiveTitle("Teórico");
+
+        when(gameRepository.findById(40L)).thenReturn(Optional.of(game));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(white));
+        when(userRepository.findById(2L)).thenReturn(Optional.of(black));
+
+        GameStateDTO state = gameService.getState(40L, 1L);
+
+        assertEquals("Estrategista", state.myTitle());
+        assertEquals("Pretas", state.opponentNickname());
+        assertEquals("Teórico", state.opponentTitle());
     }
 }

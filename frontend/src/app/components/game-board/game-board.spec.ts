@@ -27,6 +27,8 @@ const state = (over: Record<string, any> = {}) => ({
 	opponentRating: 1250,
 	whiteTimeMs: 600000,
 	blackTimeMs: 600000,
+	myTitle: 'Iniciante',
+	opponentTitle: 'Teórico',
 	...over,
 });
 
@@ -103,7 +105,7 @@ describe('GameBoard', () => {
 			claimTimeout: jest.fn().mockResolvedValue(timeoutEvent()),
 		};
 		socket = { events$, connectionState$, connect: jest.fn(), disconnect: jest.fn() };
-		authService = { me: jest.fn().mockReturnValue(of({ data: { nickname: 'eu' } })) };
+		authService = { me: jest.fn().mockReturnValue(of({ data: { nickname: 'eu', activeTitle: 'Estrategista' } })) };
 		router = { navigateByUrl: jest.fn() };
 		dialog = { open: jest.fn().mockReturnValue({ afterClosed: () => of('q') }) };
 		cdr = { detectChanges: jest.fn() };
@@ -139,7 +141,9 @@ describe('GameBoard', () => {
 
 			expect(component.gameId).toBe(5);
 			expect(component.opponentNickname).toBe('ana');
+			expect(component.opponentTitle).toBe('Teórico');
 			expect(component.myNickname).toBe('eu');
+			expect(component.myTitle).toBe('Iniciante');
 			expect(component.categoryText).toBe('Rapid');
 			expect(component.initialTimeSeconds).toBe(600);
 			expect(component.incrementSeconds).toBe(2);

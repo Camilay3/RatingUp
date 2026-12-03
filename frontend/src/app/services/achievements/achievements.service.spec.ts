@@ -72,4 +72,23 @@ describe('AchievementsService', () => {
     expect(reqUser.request.params.get('category')).toBe('TACTICAL');
     reqUser.flush([]);
   });
+
+  it('getUnlockedTitles chama GET .../achievement/me/titles', () => {
+    service.getUnlockedTitles().subscribe(titles => {
+      expect(titles).toEqual(['Iniciante', 'Teórico']);
+    });
+
+    const req = http.expectOne(r => r.url.endsWith('/achievement/me/titles'));
+    expect(req.request.method).toBe('GET');
+    req.flush(['Iniciante', 'Teórico']);
+  });
+
+  it('updateActiveTitle envia PATCH .../achievement/me/title com o título escolhido', () => {
+    service.updateActiveTitle('Teórico').subscribe();
+
+    const req = http.expectOne(r => r.url.endsWith('/achievement/me/title'));
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ title: 'Teórico' });
+    req.flush({ activeTitle: 'Teórico' });
+  });
 });

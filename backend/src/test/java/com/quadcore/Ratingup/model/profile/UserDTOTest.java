@@ -1,6 +1,7 @@
 package com.quadcore.Ratingup.model.profile;
 
 import com.quadcore.Ratingup.dto.profile.ProfileRequestDTO;
+import com.quadcore.Ratingup.dto.profile.ProfileResponseDTO;
 import com.quadcore.Ratingup.dto.profile.ProfileUpdateRequestDTO;
 import com.quadcore.Ratingup.enums.Roles;
 import org.junit.jupiter.api.Test;
@@ -26,6 +27,10 @@ public class UserDTOTest {
         assertEquals(1, user.getAuthorities().size());
         user.setEmail("test@test.com");
         assertEquals("test@test.com", user.getUsername());
+        assertEquals(User.DEFAULT_TITLE, user.getActiveTitle());
+
+        ProfileResponseDTO profileDto = new ProfileResponseDTO(user);
+        assertEquals("Iniciante", profileDto.activeTitle());
     }
 
     @Test

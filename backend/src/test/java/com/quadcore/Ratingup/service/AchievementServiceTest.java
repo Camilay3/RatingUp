@@ -4,9 +4,11 @@ import com.quadcore.Ratingup.dto.achievement.AchievementResponseDTO;
 import com.quadcore.Ratingup.dto.achievement.CreateAchievementRequestDTO;
 import com.quadcore.Ratingup.dto.achievement.UpdateAchievementProgressRequestDTO;
 import com.quadcore.Ratingup.dto.achievement.UserAchievementResponseDTO;
+import com.quadcore.Ratingup.dto.profile.ProfileResponseDTO;
 import com.quadcore.Ratingup.enums.AchievementCategory;
 import com.quadcore.Ratingup.enums.AchievementType;
 import com.quadcore.Ratingup.event.AchievementUnlockedEvent;
+import com.quadcore.Ratingup.exception.BusinessRuleViolationException;
 import com.quadcore.Ratingup.exception.ConflictException;
 import com.quadcore.Ratingup.exception.ResourceNotFoundException;
 import com.quadcore.Ratingup.model.achievement.Achievement;
@@ -384,5 +386,63 @@ class AchievementServiceTest {
         UpdateAchievementProgressRequestDTO updateDto = new UpdateAchievementProgressRequestDTO("FIRST_LOGIN", 1);
         assertEquals("FIRST_LOGIN", updateDto.achievementCode());
         assertEquals(1, updateDto.progressValue());
+    }
+
+    @Test
+    @DisplayName("Deve listar apenas títulos desbloqueados incluindo Iniciante sem duplicidade")
+    void deveListarTitulosDesbloqueadosComInicianteEDeduplicado() {
+        UserAchievement firstLogin = emptyProgress();
+        firstLogin.setCompleted(true);
+
+        Achievement teorico = new Achievement();
+        teorico.setCode("COMPLETE_10_LESSONS");
+        teorico.setRewardTitle("Teórico");
+        UserAchievement teoricoUnlocked = new UserAchievement();
+        teoricoUnlocked.setUser(user);
+        teoricoUnlocked.setAchievement(teorico);
+        teoricoUnlocked.setCompleted(true);
+
+        Achievement semTitulo = new Achievement();
+        semTitulo.setCode("FIRST_LESSON");
+        semTitulo.setRewardTitle("   ");
+        UserAchievement semTituloUnlocked = new UserAchievement();
+        semTituloUnlocked.setUser(user);
+        semTituloUnlocked.setAchievement(semTitulo);
+        semTituloUnlocked.setCompleted(true);
+
+        when(userAchievementRepository.findByUserIdAndIsCompletedTrue(1L))
+                .thenReturn(List.of(firstLogin, teoricoUnlocked, semTituloUnlocked));
+
+        List<String> titles = achievementService.getUnlockedTitles(1L);
+
+        assertEquals(List.of("Iniciante", "Teórico"), titles);
+    }
+
+    @Test
+    @DisplayName("Deve atualizar título ativo quando desbloqueado e bloquear título não conquistado")
+    void deveAtualizarTituloAtivoApenasSeDesbloqueado() {
+        Achievement teorico = new Achievement();
+        teorico.setCode("COMPLETE_10_LESSONS");
+        teorico.setRewardTitle("Teórico");
+        UserAchievement unlocked = new UserAchievement();
+        unlocked.setUser(user);
+        unlocked.setAchievement(teorico);
+        unlocked.setCompleted(true);
+
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userAchievementRepository.findByUserIdAndIsCompletedTrue(1L)).thenReturn(List.of(unlocked));
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        ProfileResponseDTO updated = achievementService.updateActiveTitle(1L, " Teórico ");
+        assertEquals("Teórico", updated.activeTitle());
+        assertEquals("Teórico", user.getActiveTitle());
+
+        BusinessRuleViolationException ex = assertThrows(BusinessRuleViolationException.class,
+                () -> achievementService.updateActiveTitle(1L, "Estrategista"));
+        assertEquals("TITLE_NOT_UNLOCKED", ex.getErrorCode());
+
+        when(userRepository.findById(999L)).thenReturn(Optional.empty());
+        assertThrows(ResourceNotFoundException.class,
+                () -> achievementService.updateActiveTitle(999L, "Iniciante"));
     }
 }

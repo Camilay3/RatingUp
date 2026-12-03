@@ -169,4 +169,21 @@ describe('ProfileComponent', () => {
 		expect(snack.open).toHaveBeenCalledWith('Erro ao sair da conta', 'Fechar', { duration: 3000 });
 	});
 
+	it('renders player title with default fallback and opens TitleSelectorComponent modal', () => {
+		expect(element.querySelector('.title-row')?.textContent).toContain('Iniciante');
+
+		const afterClosed = jest.fn().mockReturnValue(of(true));
+		dialog.open.mockReturnValue({ afterClosed });
+		auth.me = jest.fn().mockReturnValue(of({
+			data: { email: 'user@example.com', avatarUrl: null, activeTitle: 'Teórico' },
+		}));
+
+		component.abrirTituloModal();
+
+		expect(dialog.open).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+			data: { currentTitle: 'Iniciante' },
+		}));
+		expect(component.user?.activeTitle).toBe('Teórico');
+	});
+
 });

@@ -66,4 +66,12 @@ describe('PlayerInfoComponent', () => {
 		expect(neutral.querySelector('.badge-offline')).toBeNull();
 		expect(neutral.querySelector('.material-score')).toBeNull();
 	});
+
+	it('displays the player title next to the name when provided and hides it otherwise', () => {
+		const withTitle = render({ title: 'Teórico' });
+		expect(text(withTitle, '.titulo-jogador')).toBe('Teórico');
+
+		const withoutTitle = render({ title: null });
+		expect(withoutTitle.querySelector('.titulo-jogador')).toBeNull();
+	});
 });
