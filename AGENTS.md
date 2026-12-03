@@ -9,9 +9,7 @@ O **RatingUp** é uma plataforma web gratuita e gamificada para o ensino de xadr
 ### Estrutura e Stack
 - **`backend/`**: Java 21 + Spring Boot 4 (Maven, PostgreSQL, Flyway, MinIO, JWT, WebSocket/STOMP, Swagger).
 - **`frontend/`**: Angular 21 + TypeScript (Angular Material, Chessground, RxJS, Jest).
-- **`config/nginx/`**: Proxy reverso Nginx.
-- **`scripts/`**: Scripts auxiliares (ex.: upload inicial de imagens para o MinIO e backups).
-- **`backups/`**: Backups de PostgreSQL e MinIO usados na inicialização via Docker.
+- **`infra/`**: Infraestrutura Docker (`nginx/` para o proxy reverso Nginx, `backups/` de PostgreSQL e MinIO usados na inicialização, e `scripts/` auxiliares como o upload inicial de imagens para o MinIO).
 - **`tests/`**: Testes de integração de API com Robot Framework.
 - **`docker-compose.yml`**: Orquestração do ambiente completo (`docker compose up --build`).
 
