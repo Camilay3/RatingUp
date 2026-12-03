@@ -1,0 +1,8 @@
+target/
+target.bak/
+*.bak
+.git/
+.idea/
+.vscode/
+*.iml
+*.log

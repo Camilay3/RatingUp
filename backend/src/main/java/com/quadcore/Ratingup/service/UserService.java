@@ -2,13 +2,11 @@ package com.quadcore.Ratingup.service;
 
 import com.quadcore.Ratingup.config.security.TokenGenerator;
 import com.quadcore.Ratingup.dto.profile.PasswordChangeDTO;
-
-import com.quadcore.Ratingup.dto.profile.PasswordResetDTO;
 import com.quadcore.Ratingup.dto.profile.ProfileRequestDTO;
 import com.quadcore.Ratingup.dto.profile.ProfileUpdateRequestDTO;
 import com.quadcore.Ratingup.enums.Roles;
+import com.quadcore.Ratingup.event.UserLoggedInEvent;
 import com.quadcore.Ratingup.exception.*;
-
 import com.quadcore.Ratingup.mapper.UserMapper;
 import com.quadcore.Ratingup.model.profile.Progress;
 import com.quadcore.Ratingup.model.profile.User;
@@ -16,22 +14,21 @@ import com.quadcore.Ratingup.repository.ProgressRepository;
 import com.quadcore.Ratingup.repository.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.Random;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.security.SecureRandom;
 
 @Service
 public class UserService implements UserDetailsService {
@@ -44,8 +41,18 @@ public class UserService implements UserDetailsService {
     private final ConcurrentHashMap<String, Long> rateLimitMap = new ConcurrentHashMap<>();
     private final SecureRandom secureRandom;
     private final TokenCookieService tokenCookieService;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
-    public UserService(UserRepository userRepository, ProgressRepository progressRepository, PasswordEncoder passwordEncoder, TokenGenerator tokenGenerator, EmailService emailService, SecureRandom secureRandom, TokenCookieService tokenCookieService) {
+    public UserService(
+            UserRepository userRepository,
+            ProgressRepository progressRepository,
+            PasswordEncoder passwordEncoder,
+            TokenGenerator tokenGenerator,
+            EmailService emailService,
+            SecureRandom secureRandom,
+            TokenCookieService tokenCookieService,
+            ApplicationEventPublisher applicationEventPublisher
+    ) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.tokenGenerator = tokenGenerator;
@@ -53,6 +60,7 @@ public class UserService implements UserDetailsService {
         this.emailService = emailService;
         this.secureRandom = secureRandom;
         this.tokenCookieService = tokenCookieService;
+        this.applicationEventPublisher = applicationEventPublisher;
     }
 
     public boolean isRateLimited(String ip) {
@@ -167,6 +175,15 @@ public class UserService implements UserDetailsService {
             throw new UnauthorizedOperationException("Senha incorreta");
         }
 
+        if (!user.isEnabled()) {
+            throw new UnauthorizedOperationException("Conta desativada");
+        }
+
+        if (!user.isAccountNonLocked()) {
+            throw new UnauthorizedOperationException("Conta bloqueada");
+        }
+
+        applicationEventPublisher.publishEvent(new UserLoggedInEvent(user.getId()));
         return tokenGenerator.generateLoginToken(user);
     }
 

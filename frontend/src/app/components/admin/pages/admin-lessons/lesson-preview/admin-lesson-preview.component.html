@@ -1,0 +1,66 @@
+<div class="preview-shell">
+	<article class="book-page">
+		<span class="preview-tag">Visão do Aluno</span>
+		<h2>{{ title() }}</h2>
+		<div class="theory-html" [innerHTML]="content() || '<p>Sem conteúdo teórico cadastrado.</p>'"></div>
+	</article>
+
+	<section class="practice-card">
+		@if (type() === 'BOARD') {
+			<h3>Prática no Tabuleiro</h3>
+			@if (board()?.practiceExplanation) {
+				<p class="explanation">{{ board()!.practiceExplanation }}</p>
+			}
+			<div #previewBoard class="preview-board"></div>
+
+			<div [class]="'feedback-row fb-' + boardFeedback().kind">
+				<span>{{ boardFeedback().text }}</span>
+				<button type="button" class="btn-outline" (click)="resetBoardPreview()">
+					Reiniciar posição
+				</button>
+			</div>
+		} @else {
+			<h3>Quiz de Múltipla Escolha</h3>
+			<p class="question-text">{{ questionText() || 'Nenhum enunciado configurado ainda.' }}</p>
+
+			@if (options().length > 0) {
+				<div class="quiz-options">
+					@for (opt of options(); track opt.id) {
+						<button
+							type="button"
+							class="quiz-option"
+							[class.selected]="selectedOptionId() === opt.id"
+							[class.correct]="quizResult() === 'correct' && selectedOptionId() === opt.id"
+							[class.wrong]="quizResult() === 'wrong' && selectedOptionId() === opt.id"
+							(click)="selectQuizOption(opt.id)"
+						>
+							{{ opt.optionText || '(Alternativa sem texto)' }}
+						</button>
+					}
+				</div>
+
+				<div class="quiz-actions">
+					<button
+						type="button"
+						class="btn-primary"
+						[disabled]="selectedOptionId() === null"
+						(click)="confirmQuizAnswer()"
+					>
+						Confirmar resposta
+					</button>
+					@if (quizResult() !== 'idle') {
+						<button type="button" class="btn-outline" (click)="resetQuizPreview()">
+							Testar novamente
+						</button>
+					}
+				</div>
+
+				@if (quizResult() === 'correct') {
+					<p class="quiz-feedback ok">Resposta correta! O aluno concluiu esta lição.</p>
+				} @else if (quizResult() === 'wrong') {
+					<p class="quiz-feedback err">Resposta incorreta! Tente outra alternativa.</p>
+				}
+			}
+		}
+	</section>
+</div>

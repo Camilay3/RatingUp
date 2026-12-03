@@ -20,6 +20,7 @@ import java.util.regex.Pattern;
 @Component
 public class GameChannelInterceptor implements ChannelInterceptor {
     private static final Pattern GAME_TOPIC = Pattern.compile("^/topic/game/(\\d+)$");
+    private static final Pattern MATCHMAKING_TOPIC = Pattern.compile("^/topic/matchmaking/(\\d+)$");
     private final GameService gameService;
 
     public GameChannelInterceptor(@Lazy GameService gameService) {
@@ -34,18 +35,33 @@ public class GameChannelInterceptor implements ChannelInterceptor {
             throw new MessagingException("Envie um lance pela API REST");
         }
         if (StompCommand.SUBSCRIBE.equals(acc.getCommand())) {
-            Long gameId =extractGamerId(acc.getDestination());
+            String destination = acc.getDestination();
             User user = extractUser(acc);
-            if (gameId == null || user == null || !gameService.isParticipant(gameId, user.getId())) {
+            if (!isSubscriptionAllowed(destination, user)) {
                 throw new MessagingException("Subscrição negada");
             }
         }
         return message;
     }
 
-    private Long extractGamerId(String destination) {
-        if (destination == null) return null;
-        Matcher m = GAME_TOPIC.matcher(destination);
+    private boolean isSubscriptionAllowed(String destination, User user) {
+        if (destination == null || user == null) return false;
+
+        Long gameId = extractId(GAME_TOPIC, destination);
+        if (gameId != null) {
+            return gameService.isParticipant(gameId, user.getId());
+        }
+
+        Long targetUserId = extractId(MATCHMAKING_TOPIC, destination);
+        if (targetUserId != null) {
+            return targetUserId.equals(user.getId());
+        }
+
+        return false;
+    }
+
+    private Long extractId(Pattern pattern, String destination) {
+        Matcher m = pattern.matcher(destination);
         return m.matches() ? Long.valueOf(m.group(1)) : null;
     }
 

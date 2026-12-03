@@ -1,0 +1,95 @@
+<div class="result-backdrop" role="dialog" aria-modal="true" aria-labelledby="result-headline">
+	<div class="result-card" [class.win]="outcome() === 'WIN'" [class.loss]="outcome() === 'LOSS'">
+		<button type="button" class="close-x" aria-label="Fechar resumo" (click)="close.emit()">
+			<i class="fa-solid fa-xmark" aria-hidden="true"></i>
+		</button>
+
+		<div class="result-header">
+			<div class="trophy-badge">
+				<i
+					class="fa-solid"
+					[class.fa-trophy]="outcome() === 'WIN'"
+					[class.fa-chess-king]="outcome() === 'LOSS'"
+					[class.fa-handshake]="outcome() === 'DRAW'"
+					aria-hidden="true"
+				></i>
+			</div>
+			<h2 id="result-headline">{{ headline() }}</h2>
+			<p class="reason">
+				{{ reasonLabel() }}
+				@if (categoryLabel()) {
+					·
+					<app-time-control-badge
+						[label]="categoryLabel()"
+						[initialSeconds]="initialSeconds()"
+						[incrementSeconds]="incrementSeconds()"
+					/>
+				}
+			</p>
+		</div>
+
+		<div class="scoreboard">
+			<div class="player-box">
+				<span class="color-tag">{{ myColor() === 'white' ? 'Brancas' : 'Pretas' }}</span>
+				<strong>{{ myNickname() }}</strong>
+				<small>Rating: {{ myRating() ?? '—' }}</small>
+			</div>
+
+			<div class="score-center" aria-label="Placar final">
+				<span>{{ myScoreText() }}</span>
+				<span class="sep">×</span>
+				<span>{{ opponentScoreText() }}</span>
+			</div>
+
+			<div class="player-box">
+				<span class="color-tag">{{ myColor() === 'white' ? 'Pretas' : 'Brancas' }}</span>
+				<strong>{{ opponentNickname() }}</strong>
+				<small>Rating: {{ opponentRating() ?? '—' }}</small>
+			</div>
+		</div>
+
+		@if (myRatingChange() !== null) {
+			<div class="rating-balance">
+				<span class="balance-label">Balança de Rating</span>
+				<div class="balance-values">
+					@if (myRatingBefore() !== null) {
+						<span class="before-after">{{ myRatingBefore() }} → {{ myRating() }}</span>
+					}
+					<span
+						class="delta-pill"
+						[class.pos]="myRatingChange()! > 0"
+						[class.neg]="myRatingChange()! < 0"
+					>
+						{{ myRatingChange()! > 0 ? '+' : '' }}{{ myRatingChange() }}
+					</span>
+				</div>
+			</div>
+		}
+
+		<div class="perf-grid" aria-label="Resumo de desempenho">
+			<div class="perf-item">
+				<small>Seus lances</small>
+				<strong>{{ myMovesCount() }}</strong>
+			</div>
+			<div class="perf-item">
+				<small>Lances do oponente</small>
+				<strong>{{ opponentMovesCount() }}</strong>
+			</div>
+			<div class="perf-item">
+				<small>Saldo material</small>
+				<strong>{{ materialSummary() }}</strong>
+			</div>
+		</div>
+
+		<app-achievements-unlocked />
+
+		<div class="result-actions">
+			<button type="button" class="small" (click)="playAgain.emit()">
+				<i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Jogar novamente
+			</button>
+			<button type="button" class="small outline" (click)="goToLobby.emit()">Voltar ao lobby</button>
+			<button type="button" class="small outline" (click)="goToProfile.emit()">Ver perfil</button>
+			<button type="button" class="small outline subtle" (click)="close.emit()">Ver tabuleiro</button>
+		</div>
+	</div>
+</div>

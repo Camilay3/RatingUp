@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+.angular/
+tmp/
+out-tsc/
+.git/
+.idea/
+.vscode/
+*.log

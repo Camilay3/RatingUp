@@ -191,6 +191,14 @@ export class PageComponent {
 		this.router.navigateByUrl('/jogar');
 	}
 
+	acessarAdmin() {
+		this.router.navigateByUrl('/admin');
+	}
+
+	get isAdmin(): boolean {
+		return this.authService.getMyUser()?.data?.role?.toUpperCase() === 'ADMIN';
+	}
+
 	get avatarSrc(): string {
 		return this.user?.avatarUrl
 			? `${environment.apiUrl}${this.user.avatarUrl}`

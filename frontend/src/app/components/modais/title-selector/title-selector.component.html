@@ -1,0 +1,56 @@
+<h2 mat-dialog-title>Escolher Título</h2>
+
+<mat-dialog-content>
+	<p class="subtitle">
+		Escolha um título conquistado para exibir no seu perfil e nas partidas multiplayer.
+	</p>
+
+	@if (isLoading) {
+		<div class="state-message">
+			<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+			<span>Carregando títulos desbloqueados...</span>
+		</div>
+	} @else if (loadError) {
+		<div class="state-message">
+			<span>Não foi possível carregar seus títulos.</span>
+			<button mat-button type="button" (click)="carregarTitulos()">Tentar novamente</button>
+		</div>
+	} @else {
+		<div class="title-list" role="listbox" aria-label="Títulos desbloqueados">
+			@for (title of titles; track title) {
+				<div
+					role="option"
+					tabindex="0"
+					class="title-option"
+					[class.selected]="selectedTitle === title"
+					[attr.aria-selected]="selectedTitle === title"
+					(click)="selecionarTitulo(title)"
+					(keydown.enter)="selecionarTitulo(title)"
+					(keydown.space)="$event.preventDefault(); selecionarTitulo(title)"
+				>
+					<span class="title-label">
+						<i class="fa-solid fa-award" aria-hidden="true"></i>
+						<span>{{ title }}</span>
+					</span>
+
+					@if (selectedTitle === title) {
+						<i class="fa-solid fa-check check-icon" aria-hidden="true"></i>
+					}
+				</div>
+			}
+		</div>
+	}
+</mat-dialog-content>
+
+<mat-dialog-actions>
+	<button mat-button mat-dialog-close [disabled]="isSaving">Cancelar</button>
+	<button
+		mat-button
+		type="button"
+		[disabled]="isLoading || loadError || isSaving || !selectedTitle"
+		(click)="salvar()"
+		cdkFocusInitial
+	>
+		Salvar
+	</button>
+</mat-dialog-actions>

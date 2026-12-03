@@ -35,7 +35,11 @@ export class SheetComponent {
 		this.flippedChange.emit(this.flipped);
 
 		if (this.capa()) {
-			(this.frenteCapa()) ? this.audioService.playOpen() : this.audioService.playClose();
+			if (this.frenteCapa()) {
+				this.audioService.playOpen();
+			} else {
+				this.audioService.playClose();
+			}
 			if (tocarSomDePagina) this.audioService.playFlip();
 
 		} else if (!multiplas) {

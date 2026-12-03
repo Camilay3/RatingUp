@@ -1,5 +1,5 @@
-// troque por um union com os valores reais do enum AchievementCategory
-export type AchievementCategory = string;
+export type AchievementCategory = 'THEORETICAL' | 'TACTICAL' | 'CONSISTENCY';
+export type AchievementType = 'ONE_SHOT' | 'INCREMENTAL' | 'MILESTONE';
 
 /** AchievementResponseDTO: GET /achievement */
 export interface Achievement {
@@ -8,6 +8,7 @@ export interface Achievement {
   title: string;
   description: string;
   category: AchievementCategory;
+  type?: AchievementType;
   targetValue: number;
   rewardExperience: number;
   rewardTitle: string | null;
@@ -17,17 +18,23 @@ export interface Achievement {
 export interface UserAchievement {
   achievementId: number;
   code: string;
-  title: string;          // ver observação sobre o "Title" abaixo
+  title: string;
   description: string;
+  category?: AchievementCategory;
+  type?: AchievementType;
   currentProgress: number;
   targetValue: number;
+  progressPercentage?: number;
   isCompleted: boolean;
   completedAt: string | null;
+  rewardExperience?: number;
+  rewardTitle?: string | null;
 }
 
 /** Junção das duas listas, usada pelo template */
 export interface AchievementView extends Achievement {
   completed: boolean;
+  inProgress: boolean;
   currentProgress: number;
   completedAt: string | null;
   percent: number;

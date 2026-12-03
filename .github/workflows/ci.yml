@@ -1,0 +1,444 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ============================================================================
+  # Estágio 1 — Qualidade de Código e Validação de Build (paralelos)
+  # ============================================================================
+  frontend-lint:
+    name: Frontend — Lint (ESLint)
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.12.0'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar dependências do frontend
+        working-directory: frontend
+        run: npm ci
+
+      - name: Rodar ESLint
+        working-directory: frontend
+        run: npm run lint
+
+  frontend-build:
+    name: Frontend — Build de produção
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.12.0'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar dependências do frontend
+        working-directory: frontend
+        run: npm ci
+
+      - name: Executar build de produção (Angular)
+        working-directory: frontend
+        run: npm run build -- --configuration=production
+
+      - name: Verificar e descartar artefato de build
+        working-directory: frontend
+        run: |
+          if [ ! -f dist/frontend/browser/index.html ]; then
+            echo "::error title=Artefato não gerado::Arquivo dist/frontend/browser/index.html não encontrado após o build."
+            exit 1
+          fi
+          du -sh dist/frontend
+          rm -rf dist
+
+      - name: Reportar falha no build de produção
+        if: failure()
+        run: |
+          echo "::error title=Falha no build de produção do frontend::O build Angular (ng build --configuration=production) falhou. Verifique os erros acima."
+          {
+            echo "### ❌ Falha no build de produção do frontend"
+            echo ""
+            echo "O comando \`npm run build -- --configuration=production\` falhou."
+            echo "Verifique os erros de compilação AOT, tipagem de templates ou budgets no log da etapa **Executar build de produção (Angular)**."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  backend-static-analysis:
+    name: Backend — Análise estática (Checkstyle & SpotBugs)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+          cache: "maven"
+
+      - name: Rodar Checkstyle e SpotBugs
+        working-directory: backend
+        run: mvn -B compile checkstyle:check spotbugs:check
+
+  backend-build:
+    name: Backend — Build independente
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+          cache: "maven"
+
+      - name: Compilar e empacotar backend (sem testes)
+        working-directory: backend
+        run: mvn -B -ntp clean package -DskipTests
+
+      - name: Verificar artefato gerado
+        working-directory: backend
+        run: |
+          JAR_FILE=$(find target -maxdepth 1 -name '*.jar' ! -name '*.original' | head -n 1)
+          if [ -z "$JAR_FILE" ]; then
+            echo "::error title=Artefato não gerado::Nenhum JAR executável encontrado em backend/target após o build."
+            exit 1
+          fi
+          ls -lh "$JAR_FILE"
+
+      - name: Reportar falha de compilação
+        if: failure()
+        run: |
+          echo "::error title=Falha no build do backend::A compilação ou empacotamento (mvn -B -ntp clean package -DskipTests) falhou. Verifique os erros acima."
+          {
+            echo "### ❌ Falha no build do backend"
+            echo ""
+            echo "O comando \`mvn -B -ntp clean package -DskipTests\` falhou fora do ambiente Docker."
+            echo "Verifique os erros de compilação/empacotamento no log da etapa **Compilar e empacotar backend (sem testes)**."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ============================================================================
+  # Estágio 2 — Testes Unitários e Cobertura
+  # ============================================================================
+  frontend-tests:
+    name: Frontend — Testes e cobertura (Jest)
+    needs: [frontend-lint, frontend-build]
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.12.0'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar dependências do frontend
+        working-directory: frontend
+        run: npm ci
+
+      - name: Rodar testes do frontend (tentativa 1)
+        id: frontend-tests-1
+        continue-on-error: true
+        working-directory: frontend
+        run: npm test -- --runInBand
+
+      - name: Rodar testes do frontend (tentativa 2)
+        if: steps.frontend-tests-1.outcome == 'failure'
+        working-directory: frontend
+        run: npm test -- --runInBand
+
+      - name: Gerar resumo de cobertura do frontend
+        if: always()
+        working-directory: frontend
+        run: |
+          if [ ! -f coverage/coverage-summary.json ]; then
+            echo "Relatório coverage-summary.json não encontrado."
+            exit 0
+          fi
+          node -e '
+            const fs = require("fs");
+            const total = JSON.parse(fs.readFileSync("coverage/coverage-summary.json", "utf8")).total;
+            const rows = [
+              ["Statements", total.statements],
+              ["Branches", total.branches],
+              ["Functions", total.functions],
+              ["Lines", total.lines],
+            ];
+            const lines = [
+              "### 📊 Cobertura de Testes — Frontend (Jest)",
+              "",
+              "| Métrica | Cobertura | Cobertos / Total |",
+              "| :--- | :---: | :---: |",
+              ...rows.map(([name, m]) => `| ${name} | **${m.pct}%** | ${m.covered} / ${m.total} |`),
+              "",
+              "_Artefato completo (HTML + LCOV): `frontend-coverage-report`_",
+            ];
+            const md = lines.join("\n") + "\n";
+            fs.writeFileSync("/tmp/frontend-coverage-summary.md", md);
+            if (process.env.GITHUB_STEP_SUMMARY) {
+              fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
+            }
+          '
+
+      - name: Publicar relatório de cobertura do frontend
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage-report
+          path: frontend/coverage/
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Comentar resumo de cobertura no PR (frontend)
+        if: always() && github.event_name == 'pull_request'
+        continue-on-error: true
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const file = '/tmp/frontend-coverage-summary.md';
+            if (!fs.existsSync(file)) return;
+            const marker = '<!-- ratingup-coverage-frontend -->';
+            const body = `${marker}\n${fs.readFileSync(file, 'utf8')}`;
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+            const existing = comments.find((c) => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }
+
+  backend-tests:
+    name: Backend — Testes e cobertura (JaCoCo)
+    needs: [backend-static-analysis, backend-build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+          cache: "maven"
+
+      - name: Cache SonarQube packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.sonar/cache
+          key: ${{ runner.os }}-sonar
+          restore-keys: ${{ runner.os }}-sonar
+
+      - name: Rodar testes e verificar cobertura (JaCoCo)
+        working-directory: backend
+        run: mvn -B -ntp clean verify jacoco:report
+
+      - name: Gerar resumo de cobertura do backend
+        if: always()
+        working-directory: backend
+        run: |
+          if [ ! -f target/site/jacoco/jacoco.xml ]; then
+            echo "Relatório jacoco.xml não encontrado."
+            exit 0
+          fi
+          python3 - << 'EOF'
+          import os
+          import xml.etree.ElementTree as ET
+
+          root = ET.parse("target/site/jacoco/jacoco.xml").getroot()
+          counters = {
+              c.attrib["type"]: (int(c.attrib["covered"]), int(c.attrib["missed"]))
+              for c in root.findall("counter")
+          }
+          labels = [
+              ("INSTRUCTION", "Instructions"),
+              ("BRANCH", "Branches"),
+              ("LINE", "Lines"),
+              ("METHOD", "Methods"),
+              ("CLASS", "Classes"),
+          ]
+          lines = [
+              "### 📊 Cobertura de Testes — Backend (JaCoCo)",
+              "",
+              "| Métrica | Cobertura | Cobertos / Total |",
+              "| :--- | :---: | :---: |",
+          ]
+          for key, label in labels:
+              covered, missed = counters.get(key, (0, 0))
+              total = covered + missed
+              pct = (covered / total * 100.0) if total > 0 else 0.0
+              lines.append(f"| {label} | **{pct:.2f}%** | {covered} / {total} |")
+          lines.extend(["", "_Artefato completo (HTML + XML + CSV): `backend-coverage-report`_"])
+          md = "\n".join(lines) + "\n"
+          with open("/tmp/backend-coverage-summary.md", "w", encoding="utf-8") as f:
+              f.write(md)
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_path:
+              with open(summary_path, "a", encoding="utf-8") as f:
+                  f.write(md)
+          EOF
+
+      - name: Publicar relatório de cobertura do backend
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage-report
+          path: backend/target/site/jacoco/
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Comentar resumo de cobertura no PR (backend)
+        if: always() && github.event_name == 'pull_request'
+        continue-on-error: true
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const file = '/tmp/backend-coverage-summary.md';
+            if (!fs.existsSync(file)) return;
+            const marker = '<!-- ratingup-coverage-backend -->';
+            const body = `${marker}\n${fs.readFileSync(file, 'utf8')}`;
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+            const existing = comments.find((c) => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }
+
+  # ============================================================================
+  # Estágio 3 — Testes de Integração E2E (executa após aprovação dos testes)
+  # ============================================================================
+  robot-tests:
+    name: E2E — Testes de integração (Robot Framework)
+    needs: [frontend-tests, backend-tests]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+
+      - name: Cria o .env a partir dos secrets
+        run: |
+          echo "${{ secrets.ENV_FILE }}" > .env
+
+      - name: Sobe os containers
+        run: docker compose up --build -d
+
+      - name: Aguarda backend ficar saudável
+        run: |
+          echo "Aguardando containers..."
+          READY=false
+          for i in $(seq 1 30); do
+            STATUS=$(docker inspect --format='{{.State.Health.Status}}' ratingup_back 2>/dev/null || echo "starting")
+            echo "Tentativa $i/30 - status: $STATUS"
+            if [ "$STATUS" = "healthy" ]; then
+              echo "Backend está pronto!"
+              READY=true
+              break
+            fi
+            sleep 5
+          done
+          if [ "$READY" != "true" ]; then
+            echo "::error title=Backend não saudável::O container ratingup_back não atingiu o estado healthy após 30 tentativas."
+            exit 1
+          fi
+
+      - name: Mostra logs se algo falhar (debug)
+        if: failure()
+        run: docker compose logs
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Instala dependências do Robot Framework
+        run: pip install -r tests/requirements.txt
+
+      - name: Cria variables.robot a partir dos secrets
+        run: |
+          cat > tests/resources/variables.robot << EOF
+          *** Variables ***
+          \${BASE_URL}       http://localhost/api
+          \${ADMIN_EMAIL}    ${{ secrets.TEST_ADMIN_EMAIL }}
+          \${ADMIN_PASS}     ${{ secrets.TEST_ADMIN_PASS }}
+          EOF
+
+      - name: Roda os testes Robot Framework
+        run: robot --outputdir tests/results tests/api/
+
+      - name: Salva relatório como artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: robot-report
+          path: tests/results/
+          retention-days: 14
+
+      - name: Para os containers
+        if: always()
+        run: docker compose down -v

@@ -1,35 +1,40 @@
 package com.quadcore.Ratingup.service;
 
 import com.github.bhlangonijr.chesslib.Board;
+import com.github.bhlangonijr.chesslib.Piece;
+import com.github.bhlangonijr.chesslib.PieceType;
 import com.github.bhlangonijr.chesslib.Side;
 import com.github.bhlangonijr.chesslib.move.Move;
 import com.quadcore.Ratingup.dto.game.*;
 import com.quadcore.Ratingup.enums.*;
+import com.quadcore.Ratingup.event.TacticalMoveEvent;
 import com.quadcore.Ratingup.exception.BusinessRuleViolationException;
 import com.quadcore.Ratingup.exception.ResourceNotFoundException;
 import com.quadcore.Ratingup.exception.UnauthorizedOperationException;
 import com.quadcore.Ratingup.mapper.GameMapper;
 import com.quadcore.Ratingup.model.game.Game;
-import com.quadcore.Ratingup.dto.game.TimeControlDTO;
 import com.quadcore.Ratingup.model.game.PlayerRating;
 import com.quadcore.Ratingup.model.profile.User;
 import com.quadcore.Ratingup.repository.GameRepository;
 import com.quadcore.Ratingup.repository.PlayerRatingRepository;
 import com.quadcore.Ratingup.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
-import java.util.Arrays;
-import java.util.Map;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -39,7 +44,9 @@ public class GameService {
     private final UserRepository userRepository;
     private final PlayerRatingRepository playerRatingRepository;
     private final GameFinalizationService finalizationService;
+    private final GameSessionService sessionService;
     private final GameEventPublisher publisher;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     @Transactional
     public GameStateDTO createGame(Long userId, CreateGameRequestDTO request) {
@@ -77,23 +84,17 @@ public class GameService {
         if (game.getStatus() != GameStatus.WAITING) {
             throw new BusinessRuleViolationException("Esta partida não está mais aberta", "GAME_NOT_OPEN");
         }
-        if (userId.equals(game.getWhitePlayerId())) {
-            throw new BusinessRuleViolationException(
-                    "Você não pode entrar na sua própria partida", "CANNOT_JOIN_OWN_GAME");
-        }
 
-        if (ThreadLocalRandom.current().nextBoolean()) {
-            game.setBlackPlayerId(game.getWhitePlayerId());
-            game.setWhitePlayerId(userId);
-        } else {
-            game.setBlackPlayerId(userId);
-        }
-        game.setStatus(GameStatus.IN_PROGRESS);
-        game.setLastMoveAt(LocalDateTime.now()); // início da contagem do 1º lance
-        gameRepository.save(game);
+        game = sessionService.activateSession(game, userId);
 
         publishAfterCommit(game.getId(), GameMapper.toStartedEvent(game));
         return buildState(game, userId);
+    }
+
+    /** Instancia uma partida diretamente em andamento para dois jogadores pareados pelo matchmaking. */
+    @Transactional
+    public Game createMatchedGame(Long firstPlayerId, Long secondPlayerId, TimeControlDTO timeControl) {
+        return sessionService.createMatchedSession(firstPlayerId, secondPlayerId, timeControl);
     }
 
     @Transactional
@@ -175,6 +176,7 @@ public class GameService {
                 .orElseThrow(() -> new BusinessRuleViolationException(
                         "Movimento inválido", "ILLEGAL_MOVE"));
 
+        boolean capture = isCapture(board, move);
         board.doMove(move);
 
         BoardStatus boardStatus = statusOf(board);
@@ -189,17 +191,27 @@ public class GameService {
         game.setMoveTimesMs(append(game.getMoveTimesMs(), String.valueOf(spentMs)));
         game.setLastMoveAt(now);
 
+        long remainingAfterMove = game.remainingMs(playerSide, now);
+        sessionService.recordTurn(game, playerId, playerSide, move, uci, board.getFen(), spentMs, remainingAfterMove);
+        if (TacticalPatternDetector.isFork(board, move)) {
+            applicationEventPublisher.publishEvent(new TacticalMoveEvent(playerId, true));
+        }
+
         if (boardStatus == BoardStatus.CHECKMATE) {
             // quem acabou de mover deu o mate
+            sessionService.assertTransition(game.getStatus(), GameStatus.FINISHED);
             GameResult result = playerSide == Side.WHITE ? GameResult.WHITE_WINS : GameResult.BLACK_WINS;
             finalizationService.finish(game, result, GameEndReason.CHECKMATE);
         } else if (boardStatus == BoardStatus.DRAW) {
+            sessionService.assertTransition(game.getStatus(), GameStatus.FINISHED);
             finalizationService.finish(game, GameResult.DRAW, GameEndReason.DRAW_BY_RULE);
         } else {
             gameRepository.save(game);
         }
 
-        GameEventDTO event = GameMapper.toEvent(game, move, board.getSideToMove(), boardStatus);
+        Map<String, List<String>> nextLegalMoves = legalMovesOf(board, game.getStatus());
+        GameEventDTO event = GameMapper.toEvent(
+                game, move, board.getSideToMove(), boardStatus, capture, nextLegalMoves);
         publishAfterCommit(game.getId(), event);
         return event;
     }
@@ -217,6 +229,7 @@ public class GameService {
         Board board = new Board();
         board.loadFromFen(game.getCurrentFen());
 
+        sessionService.assertTransition(game.getStatus(), GameStatus.FINISHED);
         GameResult result = side == Side.WHITE ? GameResult.BLACK_WINS : GameResult.WHITE_WINS;
         finalizationService.finish(game, result, GameEndReason.RESIGNATION);
 
@@ -252,6 +265,11 @@ public class GameService {
         return buildState(findGame(gameId), userId);
     }
 
+    @Transactional(readOnly = true)
+    public List<GameMoveResponseDTO> listMoves(Long gameId, Long userId) {
+        return sessionService.listMoves(gameId, userId);
+    }
+
     public boolean isParticipant(Long gameId, Long userId) {
         return gameRepository.isParticipant(gameId, userId);
     }
@@ -266,15 +284,51 @@ public class GameService {
         Board board = new Board();
         board.loadFromFen(game.getCurrentFen());
 
+        User me = userRepository.findById(userId).orElse(null);
+        String myTitle = titleOf(me);
+
         Long opponentId = mySide == Side.WHITE ? game.getBlackPlayerId() : game.getWhitePlayerId();
-        String opponent = opponentId == null ? null : nickname(opponentId);
+        User opponentUser = opponentId == null ? null : userRepository.findById(opponentId).orElse(null);
+        String opponent = opponentId == null
+                ? null
+                : (opponentUser != null && opponentUser.getNickname() != null ? opponentUser.getNickname() : "Jogador");
+        String opponentTitle = opponentId == null ? null : titleOf(opponentUser);
 
         TimeControlCategory category = game.getTimeControlCategory();
         Integer myRating = ratingOf(userId, category);
         Integer opponentRating = opponentId == null ? null : ratingOf(opponentId, category);
 
+        Map<String, List<String>> legalMoves = legalMovesOf(board, game.getStatus());
         return GameMapper.toState(game, board.getSideToMove(), mySide, statusOf(board),
-                opponent, myRating, opponentRating);
+                opponent, myRating, opponentRating, myTitle, opponentTitle, legalMoves);
+    }
+
+    private boolean isCapture(Board board, Move move) {
+        if (board.getPiece(move.getTo()) != Piece.NONE) {
+            return true;
+        }
+        Piece moving = board.getPiece(move.getFrom());
+        return moving != null
+                && moving.getPieceType() == PieceType.PAWN
+                && move.getFrom().getFile() != move.getTo().getFile();
+    }
+
+    private Map<String, List<String>> legalMovesOf(Board board, GameStatus status) {
+        if (status != GameStatus.IN_PROGRESS) {
+            return Map.of();
+        }
+        Map<String, List<String>> grouped = new LinkedHashMap<>();
+        for (Move legal : board.legalMoves()) {
+            String from = legal.getFrom().toString().toLowerCase(Locale.ROOT);
+            String to = legal.getTo().toString().toLowerCase(Locale.ROOT);
+            List<String> targets = grouped.computeIfAbsent(from, k -> new ArrayList<>());
+            if (!targets.contains(to)) {
+                targets.add(to);
+            }
+        }
+        Map<String, List<String>> immutable = new LinkedHashMap<>();
+        grouped.forEach((from, targets) -> immutable.put(from, List.copyOf(targets)));
+        return Map.copyOf(immutable);
     }
 
     private BoardStatus statusOf(Board board) {
@@ -285,16 +339,26 @@ public class GameService {
     }
 
     private void publishAfterCommit(Long gameId, GameEventDTO event) {
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                publisher.publish(gameId, event);
-            }
-        });
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    publisher.publish(gameId, event);
+                }
+            });
+        } else {
+            publisher.publish(gameId, event);
+        }
     }
 
     private String nickname(Long userId) {
         return userRepository.findById(userId).map(User::getNickname).orElse("Jogador");
+    }
+
+    private String titleOf(User user) {
+        return user != null && user.getActiveTitle() != null && !user.getActiveTitle().isBlank()
+                ? user.getActiveTitle()
+                : User.DEFAULT_TITLE;
     }
 
     private Game findGame(Long gameId) {
@@ -314,6 +378,7 @@ public class GameService {
     }
 
     private GameEventDTO finishByTimeout(Game game, Board board, Side loser) {
+        sessionService.assertTransition(game.getStatus(), GameStatus.FINISHED);
         GameResult result = loser == Side.WHITE ? GameResult.BLACK_WINS : GameResult.WHITE_WINS;
         finalizationService.finish(game, result, GameEndReason.TIMEOUT);
 

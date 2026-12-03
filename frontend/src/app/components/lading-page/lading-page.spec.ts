@@ -39,7 +39,7 @@ describe('LadingPage', () => {
         a.textContent?.trim(),
       );
 
-      expect(links).toEqual(['Como funciona', 'Por que aprender', 'Relatar erros']);
+      expect(links).toEqual(['Como funciona', 'Por que aprender', 'Comece agora']);
     });
 
     it('o botão "Entrar" abre a tela de acesso no modo login', () => {

@@ -1,0 +1,51 @@
+$borda: color-mix(in srgb, var(--primary) 22%, transparent);
+
+.quiz-create, .quiz-edit { display: flex; flex-direction: column; gap: 1rem; }
+
+.field {
+	display: flex; flex-direction: column; gap: 0.35rem;
+	label { font-size: 0.85rem; font-weight: 700; color: var(--primary); }
+	textarea {
+		padding: 0.65rem 0.8rem; border-radius: 0.6rem; border: 1px solid $borda; resize: vertical;
+		background: var(--secondary); color: var(--textColor); font-family: var(--font-family); font-size: 0.94rem;
+		&:focus { outline: 2px solid var(--accent); }
+	}
+	.field-error { font-size: 0.78rem; color: var(--alert); font-weight: 600; }
+}
+
+.options-header, .actions-between { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+.options-header h3, .options-block h3 { margin: 0; font-size: 0.95rem; color: var(--primary); font-family: var(--title-font-family); }
+.options-list, .options-block { display: flex; flex-direction: column; gap: 0.6rem; }
+
+.option-row, .add-option-box {
+	display: flex; align-items: center; gap: 0.55rem; flex-wrap: nowrap;
+	input {
+		flex: 1 1 auto; min-width: 220px; height: 36px; padding: 0 0.75rem; border-radius: 0.55rem; border: 1px solid $borda;
+		background: var(--secondary); color: var(--textColor); font-family: var(--font-family); font-size: 0.9rem;
+	}
+	@media (max-width: 720px) { flex-wrap: wrap; }
+}
+
+.add-option-box {
+	padding-top: 0.5rem; border-top: 1px solid $borda;
+	input { height: 38px; }
+}
+
+.quiz-create button, .quiz-edit button {
+	width: auto; margin: 0; box-shadow: none !important; border-radius: 0.55rem; font-weight: 700;
+	display: inline-flex; align-items: center; gap: 0.35rem;
+	&:disabled { opacity: 0.45; cursor: not-allowed; }
+}
+
+.correct-toggle {
+	padding: 0.48rem 0.75rem; font-size: 0.8rem; background: var(--secondary); color: var(--primary); border: 1px solid $borda;
+	i, span { color: inherit; }
+	&.active { background: var(--success); color: var(--white); border-color: var(--success); }
+}
+
+.btn-primary { padding: 0.58rem 1rem; background: var(--primary); color: var(--white); i, span { color: inherit; } &:hover:not(:disabled) { background: var(--primaryHover); } }
+.btn-outline { padding: 0.48rem 0.85rem; background: transparent; border: 1px solid var(--primary); color: var(--primary); &:hover:not(:disabled) { background: var(--secondary); } }
+.btn-danger { padding: 0.52rem 0.9rem; background: var(--alert); color: var(--white); i, span { color: inherit; } &:hover:not(:disabled) { background: var(--alertHover); } }
+.icon-danger { padding: 0.48rem 0.62rem; background: var(--secondary); color: var(--alert); i { color: inherit; } &:hover:not(:disabled) { background: var(--alert); color: var(--white); } }
+.validation-hint { font-size: 0.84rem; font-weight: 600; color: var(--info); i { color: inherit; margin-right: 0.35rem; } }
+.actions-end { display: flex; justify-content: flex-end; }

@@ -51,6 +51,15 @@
 				<div class="actions">
 					<span (click)="$event.stopPropagation(); logout()"><i class="fa-solid fa-arrow-right-from-bracket"></i> Sair</span>
 					<button class="outline small" (click)="$event.stopPropagation(); jogar()">Jogar online</button>
+					@if (isAdmin) {
+						<button
+							class="small admin-btn"
+							title="Acessar painel administrativo"
+							(click)="$event.stopPropagation(); acessarAdmin()"
+						>
+							<i class="fa-solid fa-shield-halved"></i> Admin
+						</button>
+					}
 				</div>
 			</div>
 		}

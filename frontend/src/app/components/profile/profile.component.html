@@ -2,6 +2,16 @@
 	<div class="hole-left"></div>
 	<div class="hole-right"></div>
 
+	<button
+		type="button"
+		class="logout-btn"
+		title="Sair da conta"
+		aria-label="Sair da conta"
+		(click)="sair()"
+	>
+		<i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+	</button>
+
 	<div class="avatar-wrapper" (click)="abrirAvatarModal()" title="Alterar avatar">
 		<img class="foto" [src]="avatarSrc" alt="Foto de perfil" decoding="async">
 		<div class="avatar-overlay">
@@ -20,6 +30,10 @@
 				<span>Enxadrista:</span>{{ user?.name }}
 				<i (click)="abrirModal('Nome', user?.name)" class="fa-solid fa-pencil"></i>
 			</p>
+			<p class="title-row">
+				<span>Título:</span>{{ user?.activeTitle || 'Iniciante' }}
+				<i (click)="abrirTituloModal()" class="fa-solid fa-pencil" title="Escolher título"></i>
+			</p>
 			<p><span>Email:</span>{{ user?.email }}</p>
 			<p>
 				<span>Telefone:</span>{{ formatPhone(user?.telefone) }}
@@ -30,11 +44,12 @@
 
 		<div class="controls">
 			<button class="small" routerLink="/">Voltar para o início</button>
+			<button class="small multiplayer-btn" routerLink="/jogar">Ir ao multiplayer</button>
 			<button class="outline small" (click)="solicitarSenha()">Alterar senha</button>
 		</div>
 	</div>
 </section>
 
-<div class="achievements-wrapper">
+<div id="conquistas" class="achievements-wrapper">
 	<app-achievements />
 </div>

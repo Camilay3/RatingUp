@@ -42,8 +42,12 @@ public class SecurityFilter extends OncePerRequestFilter {
                 var usuario = repository.findByEmail(subject)
                         .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-                var authentication = new UsernamePasswordAuthenticationToken(usuario, null, usuario.getAuthorities());
-                SecurityContextHolder.getContext().setAuthentication(authentication);
+                if (!usuario.isEnabled() || !usuario.isAccountNonLocked()) {
+                    SecurityContextHolder.clearContext();
+                } else {
+                    var authentication = new UsernamePasswordAuthenticationToken(usuario, null, usuario.getAuthorities());
+                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                }
             } catch (Exception e) {
                 SecurityContextHolder.clearContext();
             }

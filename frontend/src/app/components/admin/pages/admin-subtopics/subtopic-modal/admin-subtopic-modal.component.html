@@ -1,0 +1,106 @@
+<div class="modal-backdrop" (click)="onBackdropClick()">
+	<div class="modal-card" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+		<header class="modal-header">
+			<h2>{{ isEditMode ? 'Editar Subtópico' : 'Novo Subtópico' }}</h2>
+			<button
+				type="button"
+				class="icon-close"
+				[disabled]="isSaving()"
+				(click)="close.emit()"
+				aria-label="Fechar modal"
+			>
+				<i class="fa-solid fa-xmark" aria-hidden="true"></i>
+			</button>
+		</header>
+
+		<form class="subtopic-form" [formGroup]="form" (ngSubmit)="onSubmit()">
+			<div class="field">
+				<label for="subtopic-title">Título do subtópico</label>
+				<input
+					id="subtopic-title"
+					type="text"
+					formControlName="title"
+					placeholder="Ex.: Movimento do Cavalo"
+				/>
+				@if (form.controls.title.touched && form.controls.title.invalid) {
+					<span class="field-error">Informe um título entre 3 e 255 caracteres.</span>
+				}
+			</div>
+
+			<div class="field">
+				<label>Tipo de atividade prática</label>
+				<div class="type-selector">
+					<button
+						type="button"
+						class="type-card"
+						[class.selected]="form.controls.type.value === 'BOARD'"
+						(click)="selectType('BOARD')"
+					>
+						<i class="fa-solid fa-chess-board" aria-hidden="true"></i>
+						<div>
+							<strong>Tabuleiro (BOARD)</strong>
+							<span>Desafio interativo com posição FEN e lances</span>
+						</div>
+					</button>
+
+					<button
+						type="button"
+						class="type-card"
+						[class.selected]="form.controls.type.value === 'MULTIPLE_CHOICE'"
+						(click)="selectType('MULTIPLE_CHOICE')"
+					>
+						<i class="fa-solid fa-list-check" aria-hidden="true"></i>
+						<div>
+							<strong>Quiz (MULTIPLE_CHOICE)</strong>
+							<span>Questão teórica com opções de resposta</span>
+						</div>
+					</button>
+				</div>
+			</div>
+
+			<div class="field">
+				<label for="subtopic-chapter">Capítulo vinculado</label>
+				<select id="subtopic-chapter" formControlName="chapterId">
+					@for (chapter of chapters(); track chapter.id) {
+						<option [ngValue]="chapter.id">
+							#{{ chapter.displayOrder }} — {{ chapter.title }}
+						</option>
+					}
+				</select>
+			</div>
+
+			<div class="field">
+				<label for="subtopic-order">
+					Ordem de exibição
+					@if (!isEditMode) {
+						<span class="field-hint">(opcional — padrão: {{ nextOrder() }})</span>
+					}
+				</label>
+				<input
+					id="subtopic-order"
+					type="number"
+					min="1"
+					formControlName="displayOrder"
+					[placeholder]="isEditMode ? 'Ordem atual' : 'Posição ' + nextOrder()"
+				/>
+				@if (form.controls.displayOrder.touched && form.controls.displayOrder.invalid) {
+					<span class="field-error">A ordem deve ser maior ou igual a 1.</span>
+				}
+			</div>
+
+			<footer class="modal-footer">
+				<button type="button" class="btn-outline" [disabled]="isSaving()" (click)="close.emit()">
+					Cancelar
+				</button>
+				<button type="submit" class="btn-primary" [disabled]="form.invalid || isSaving()">
+					@if (isSaving()) {
+						<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+						<span>Salvando...</span>
+					} @else {
+						<span>{{ isEditMode ? 'Salvar alterações' : 'Criar subtópico' }}</span>
+					}
+				</button>
+			</footer>
+		</form>
+	</div>
+</div>

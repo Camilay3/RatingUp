@@ -1,0 +1,99 @@
+$borda: color-mix(in srgb, var(--primary) 18%, transparent);
+$sombra: 0 0.35rem 0.9rem color-mix(in srgb, var(--primary) 9%, transparent);
+
+.chapters-page { display: flex; flex-direction: column; gap: 1.1rem; max-width: 1120px; }
+.summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.85rem; }
+
+.summary-card, .toolbar, .state-box, .chapter-item {
+	background: var(--white); border: 1px solid $borda; border-radius: 0.85rem; box-shadow: $sombra;
+}
+
+.summary-card {
+	padding: 0.9rem 1.1rem; display: flex; flex-direction: column; gap: 0.25rem;
+	.summary-label { font-size: 0.76rem; font-weight: 700; color: var(--caramelo); text-transform: uppercase; }
+	strong { font-size: 1.5rem; color: var(--primary); font-family: var(--title-font-family); }
+	.accent-value { color: var(--success); }
+	&.hint-card p { font-size: 0.85rem; line-height: 1.4; i { color: var(--accent); margin-right: 0.35rem; } }
+}
+
+.toolbar { padding: 0.85rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem; }
+
+.search-box {
+	flex: 1 1 240px; height: 38px; display: flex; align-items: center; gap: 0.5rem; padding: 0 0.75rem;
+	border-radius: 0.55rem; border: 1px solid $borda; background: var(--secondary);
+	i { color: var(--primary); }
+	input { width: 100%; height: 100%; padding: 0; background: transparent; color: var(--textColor); outline: none; }
+}
+
+.toolbar button, .state-box button, .action-btn {
+	width: auto; margin: 0; box-shadow: none !important; border-radius: 0.55rem; font-weight: 700;
+	display: inline-flex; align-items: center; gap: 0.4rem;
+}
+
+.btn-primary {
+	padding: 0.55rem 0.95rem; background: var(--primary); color: var(--white);
+	i, span { color: inherit; }
+	&:hover:not(:disabled) { background: var(--primaryHover); }
+}
+
+.btn-outline {
+	padding: 0.5rem 0.85rem; background: transparent; border: 1px solid var(--primary); color: var(--primary);
+	&:hover:not(:disabled) { background: var(--secondary); }
+	&:disabled { opacity: 0.45; cursor: not-allowed; }
+}
+
+.reorder-notice {
+	font-size: 0.86rem; color: var(--info); font-weight: 600;
+	i { color: inherit; margin-right: 0.35rem; }
+}
+
+.state-box {
+	padding: 2.2rem 1.25rem; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 0.75rem;
+	i { font-size: 1.75rem; color: var(--primary); }
+	&.error i { color: var(--alert); }
+}
+
+.chapters-list { display: flex; flex-direction: column; gap: 0.75rem; &.reordering { opacity: 0.7; } }
+
+.chapter-item {
+	padding: 0.95rem 1.1rem; display: flex; align-items: center; justify-content: space-between;
+	gap: 1rem; flex-wrap: wrap; transition: border-color 0.15s ease, transform 0.15s ease;
+	&.dragging { opacity: 0.45; }
+	&.drag-over { border: 2px dashed var(--accent); background: var(--secondary); }
+}
+
+.chapter-left { display: flex; align-items: center; gap: 0.85rem; flex: 1 1 320px; min-width: 0; }
+
+.drag-handle {
+	color: var(--caramelo); cursor: grab; padding: 0.25rem;
+	&.disabled { opacity: 0.35; cursor: not-allowed; }
+}
+
+.order-badge {
+	padding: 0.3rem 0.65rem; border-radius: 0.55rem; font-weight: 800; font-size: 0.85rem;
+	background: var(--espresso); color: var(--dourado); flex-shrink: 0;
+}
+
+.chapter-info {
+	min-width: 0;
+	h3 { margin: 0; font-family: var(--title-font-family); font-size: 1rem; color: var(--primary); }
+	p { margin-top: 0.2rem; font-size: 0.86rem; color: color-mix(in srgb, var(--textColor) 78%, var(--white)); }
+}
+
+.chapter-right, .actions { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
+
+.subtopics-pill {
+	display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.28rem 0.65rem;
+	border-radius: 999px; font-size: 0.78rem; font-weight: 700; text-decoration: none;
+	background: var(--secondary); color: var(--primary);
+	i, span { color: inherit; }
+	&:hover { background: var(--accent); color: var(--espresso); }
+}
+
+.action-btn {
+	padding: 0.44rem 0.55rem; background: var(--secondary); color: var(--primary);
+	i { color: inherit; }
+	&:hover:not(:disabled) { background: var(--primary); color: var(--white); }
+	&.danger:hover:not(:disabled) { background: var(--alert); color: var(--white); }
+	&:disabled { opacity: 0.35; cursor: not-allowed; }
+}

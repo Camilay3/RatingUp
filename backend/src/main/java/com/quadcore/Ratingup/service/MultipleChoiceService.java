@@ -1,16 +1,19 @@
 package com.quadcore.Ratingup.service;
 
-import com.quadcore.Ratingup.exception.*;
 import com.quadcore.Ratingup.dto.board.QuizAnswerRequestDTO;
 import com.quadcore.Ratingup.dto.board.QuizAnswerResultDTO;
 import com.quadcore.Ratingup.dto.board.QuizOptionDTO;
 import com.quadcore.Ratingup.dto.board.QuizResponseDTO;
+import com.quadcore.Ratingup.event.QuizAnsweredEvent;
+import com.quadcore.Ratingup.exception.BusinessRuleViolationException;
+import com.quadcore.Ratingup.exception.ResourceNotFoundException;
 import com.quadcore.Ratingup.model.board.MultipleChoiceOption;
 import com.quadcore.Ratingup.model.board.MultipleChoiceQuestion;
 import com.quadcore.Ratingup.repository.MultipleChoiceOptionRepository;
 import com.quadcore.Ratingup.repository.MultipleChoiceQuestionRepository;
-import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
 
 import java.util.List;
 
@@ -21,6 +24,8 @@ public class MultipleChoiceService {
     private final MultipleChoiceQuestionRepository questionRepository;
 
     private final MultipleChoiceOptionRepository optionRepository;
+
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     public QuizResponseDTO getQuiz(Long subtopicId) {
         MultipleChoiceQuestion question = questionRepository.findBySubtopicId(subtopicId)
@@ -34,6 +39,10 @@ public class MultipleChoiceService {
     }
 
     public QuizAnswerResultDTO answerQuiz(QuizAnswerRequestDTO dto) {
+        return answerQuiz(dto, null);
+    }
+
+    public QuizAnswerResultDTO answerQuiz(QuizAnswerRequestDTO dto, Long userId) {
         MultipleChoiceOption selected = optionRepository.findById(dto.selectedOptionId())
                 .orElseThrow(() -> new ResourceNotFoundException("Opção não encontrada"));
 
@@ -42,6 +51,11 @@ public class MultipleChoiceService {
             throw new BusinessRuleViolationException("Opção não pertence a esse subtópico");
         }
 
-        return new QuizAnswerResultDTO(selected.getIsCorrect());
+        boolean isCorrect = Boolean.TRUE.equals(selected.getIsCorrect());
+        if (isCorrect && userId != null) {
+            applicationEventPublisher.publishEvent(new QuizAnsweredEvent(userId, dto.subtopicId(), true));
+        }
+
+        return new QuizAnswerResultDTO(isCorrect);
     }
 }

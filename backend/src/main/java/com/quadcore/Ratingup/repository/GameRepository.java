@@ -3,6 +3,7 @@ package com.quadcore.Ratingup.repository;
 import com.quadcore.Ratingup.enums.GameStatus;
 import com.quadcore.Ratingup.enums.TimeControlCategory;
 import com.quadcore.Ratingup.model.game.Game;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -37,4 +38,28 @@ public interface GameRepository extends JpaRepository<Game, Long> {
                                   @Param("category") TimeControlCategory category,
                                   @Param("status") GameStatus status,
                                   Pageable pageable);
+
+    @Query("""
+            SELECT g FROM Game g
+            WHERE g.status = :status
+              AND (g.whitePlayerId = :userId OR g.blackPlayerId = :userId)
+            ORDER BY g.finishedAt DESC, g.id DESC
+            """)
+    Page<Game> findFinishedByPlayer(@Param("userId") Long userId,
+                                    @Param("status") GameStatus status,
+                                    Pageable pageable);
+
+    @Query("""
+            SELECT g FROM Game g
+            WHERE g.status = :status
+              AND g.timeControlCategory = :category
+              AND (g.whitePlayerId = :userId OR g.blackPlayerId = :userId)
+            ORDER BY g.finishedAt DESC, g.id DESC
+            """)
+    Page<Game> findFinishedByPlayerAndCategory(@Param("userId") Long userId,
+                                               @Param("category") TimeControlCategory category,
+                                               @Param("status") GameStatus status,
+                                               Pageable pageable);
+
+    List<Game> findByStatus(GameStatus status);
 }

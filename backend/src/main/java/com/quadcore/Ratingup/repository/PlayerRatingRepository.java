@@ -3,6 +3,8 @@ package com.quadcore.Ratingup.repository;
 import com.quadcore.Ratingup.enums.TimeControlCategory;
 import com.quadcore.Ratingup.model.game.PlayerRating;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
@@ -32,4 +34,7 @@ public interface PlayerRatingRepository extends JpaRepository<PlayerRating, Long
     @Query("SELECT p FROM PlayerRating p WHERE p.userId = :userId AND p.category = :category")
     Optional<PlayerRating> findForUpdate(@Param("userId") Long userId,
                                          @Param("category") TimeControlCategory category);
+
+    Page<PlayerRating> findByCategoryAndGamesPlayedGreaterThanEqualOrderByRatingDesc(
+            TimeControlCategory category, int minGames, Pageable pageable);
 }

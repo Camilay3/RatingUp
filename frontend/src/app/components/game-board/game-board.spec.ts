@@ -3,8 +3,9 @@ jest.mock('sweetalert2', () => ({ __esModule: true, default: { fire: jest.fn() }
 
 import { Chessground } from 'chessground';
 import Swal from 'sweetalert2';
-import { of, Subject, throwError } from 'rxjs';
+import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { GameBoard } from './game-board';
+import { SocketConnectionState } from '../../services/game/game-socket.service';
 import { TimeControlService } from '../../services/chess/time-control.service';
 
 const state = (over: Record<string, any> = {}) => ({
@@ -26,6 +27,9 @@ const state = (over: Record<string, any> = {}) => ({
 	opponentRating: 1250,
 	whiteTimeMs: 600000,
 	blackTimeMs: 600000,
+	myTitle: 'Iniciante',
+	opponentTitle: 'Teórico',
+	legalMoves: { e2: ['e3', 'e4'] },
 	...over,
 });
 
@@ -45,6 +49,8 @@ const event = (over: Record<string, any> = {}) => ({
 	blackRatingChange: null,
 	whiteTimeMs: 601000,
 	blackTimeMs: 600000,
+	capture: false,
+	legalMoves: { e7: ['e6', 'e5'] },
 	...over,
 });
 
@@ -69,13 +75,20 @@ const timeoutEvent = (over: Record<string, any> = {}) =>
 describe('GameBoard', () => {
 	let cg: { set: jest.Mock; destroy: jest.Mock; cancelPremove: jest.Mock; state: { pieces: Map<string, any> } };
 	let events$: Subject<any>;
+	let connectionState$: BehaviorSubject<SocketConnectionState>;
 	let gameService: Record<string, jest.Mock>;
-	let socket: { events$: Subject<any>; connect: jest.Mock; disconnect: jest.Mock };
+	let socket: {
+		events$: Subject<any>;
+		connectionState$: BehaviorSubject<SocketConnectionState>;
+		connect: jest.Mock;
+		disconnect: jest.Mock;
+	};
 	let authService: { me: jest.Mock };
 	let router: { navigateByUrl: jest.Mock };
 	let dialog: { open: jest.Mock };
 	let cdr: { detectChanges: jest.Mock };
 	let notifier: { clear: jest.Mock; init: jest.Mock; checkNewUnlocks: jest.Mock };
+	let chessAudio: { playMoveSound: jest.Mock };
 	let component: GameBoard;
 
 	const config = () => (Chessground as unknown as jest.Mock).mock.calls.at(-1)?.[1];
@@ -85,6 +98,7 @@ describe('GameBoard', () => {
 		(Chessground as unknown as jest.Mock).mockReset().mockReturnValue(cg);
 		(Swal.fire as unknown as jest.Mock).mockReset();
 		events$ = new Subject();
+		connectionState$ = new BehaviorSubject<SocketConnectionState>('IDLE');
 		gameService = {
 			getGame: jest.fn().mockResolvedValue(state()),
 			cancelGame: jest.fn().mockResolvedValue(undefined),
@@ -94,8 +108,8 @@ describe('GameBoard', () => {
 			})),
 			claimTimeout: jest.fn().mockResolvedValue(timeoutEvent()),
 		};
-		socket = { events$, connect: jest.fn(), disconnect: jest.fn() };
-		authService = { me: jest.fn().mockReturnValue(of({ data: { nickname: 'eu' } })) };
+		socket = { events$, connectionState$, connect: jest.fn(), disconnect: jest.fn() };
+		authService = { me: jest.fn().mockReturnValue(of({ data: { nickname: 'eu', activeTitle: 'Estrategista' } })) };
 		router = { navigateByUrl: jest.fn() };
 		dialog = { open: jest.fn().mockReturnValue({ afterClosed: () => of('q') }) };
 		cdr = { detectChanges: jest.fn() };
@@ -103,6 +117,9 @@ describe('GameBoard', () => {
 			clear: jest.fn(),
 			init: jest.fn(),
 			checkNewUnlocks: jest.fn().mockResolvedValue(0),
+		};
+		chessAudio = {
+			playMoveSound: jest.fn(),
 		};
 
 		component = new GameBoard(
@@ -116,6 +133,7 @@ describe('GameBoard', () => {
 			{ onDestroy: jest.fn(() => jest.fn()) } as any,
 			new TimeControlService(),
 			notifier as any,
+			chessAudio as any,
 		);
 		component.boardRef = { nativeElement: document.createElement('div') } as any;
 	});
@@ -131,12 +149,17 @@ describe('GameBoard', () => {
 
 			expect(component.gameId).toBe(5);
 			expect(component.opponentNickname).toBe('ana');
+			expect(component.opponentTitle).toBe('Teórico');
 			expect(component.myNickname).toBe('eu');
+			expect(component.myTitle).toBe('Iniciante');
 			expect(component.categoryText).toBe('Rapid');
 			expect(component.initialTimeSeconds).toBe(600);
 			expect(component.incrementSeconds).toBe(2);
 			expect(config()).toMatchObject({ fen: 'start', orientation: 'white', turnColor: 'white' });
 			expect(config().movable.color).toBe('white');
+			expect(config().movable.free).toBe(false);
+			expect(config().movable.showDests).toBe(true);
+			expect(config().movable.dests.get('e2')).toEqual(['e3', 'e4']);
 			expect(socket.connect).toHaveBeenCalledWith(5, expect.any(Function));
 			expect(cdr.detectChanges).toHaveBeenCalled();
 		});
@@ -148,6 +171,7 @@ describe('GameBoard', () => {
 
 			expect(config().orientation).toBe('black');
 			expect(config().movable.color).toBeUndefined();
+			expect(config().movable.dests.size).toBe(0);
 			expect(component.opponentColor).toBe('white');
 		});
 
@@ -222,7 +246,17 @@ describe('GameBoard', () => {
 
 			expect(component.moves).toEqual([{ from: 'e2', to: 'e4', mine: true }]);
 			expect(component.turn).toBe('BLACK');
+			expect(chessAudio.playMoveSound).toHaveBeenCalledWith({ boardStatus: 'NORMAL', capture: false });
 			expect(cg.set).toHaveBeenCalledWith(expect.objectContaining({ fen: 'fen1', lastMove: ['e2', 'e4'] }));
+		});
+
+		it('plays check/capture sound once per move and forwards next legal dests when it is my turn', () => {
+			events$.next(event({ turn: 'WHITE', boardStatus: 'CHECK', capture: true, legalMoves: { e1: ['e2'] } }));
+
+			expect(chessAudio.playMoveSound).toHaveBeenCalledWith({ boardStatus: 'CHECK', capture: true });
+			const setCall = cg.set.mock.calls.at(-1)?.[0];
+			expect(setCall.check).toBe(true);
+			expect(setCall.movable.dests.get('e1')).toEqual(['e2']);
 		});
 
 		it('marks the opponent moves as not mine', () => {
@@ -234,10 +268,12 @@ describe('GameBoard', () => {
 		it('ignores duplicated or old moves', () => {
 			events$.next(event());
 			cg.set.mockClear();
+			chessAudio.playMoveSound.mockClear();
 			events$.next(event());
 
 			expect(component.moves).toHaveLength(1);
 			expect(cg.set).not.toHaveBeenCalled();
+			expect(chessAudio.playMoveSound).not.toHaveBeenCalled();
 		});
 
 		it('resyncs the state when the game starts', async () => {
@@ -788,6 +824,95 @@ describe('GameBoard', () => {
 			await socket.connect.mock.calls[0][1]();
 
 			expect(notifier.checkNewUnlocks).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('presence, material score, connection state and move restoration', () => {
+		afterEach(() => jest.useRealTimers());
+
+		it('tracks opponent disconnection countdown, reconnection, and abandonment result', async () => {
+			jest.useFakeTimers();
+			await component.ngOnInit();
+
+			events$.next(event({
+				type: 'PLAYER_DISCONNECTED',
+				affectedSide: 'BLACK',
+				reconnectGraceSeconds: 60,
+			}));
+			expect(component.opponentDisconnected).toBe(true);
+			expect(component.opponentReconnectSeconds).toBe(60);
+
+			jest.advanceTimersByTime(3000);
+			expect(component.opponentReconnectSeconds).toBe(57);
+
+			events$.next(event({
+				type: 'PLAYER_RECONNECTED',
+				affectedSide: 'BLACK',
+			}));
+			expect(component.opponentDisconnected).toBe(false);
+			expect(component.opponentReconnectSeconds).toBeNull();
+
+			events$.next(event({
+				type: 'ABANDONED',
+				moveNumber: 0,
+				gameStatus: 'FINISHED',
+				result: 'WHITE_WINS',
+				endReason: 'ABANDONMENT',
+				whiteRatingChange: 14,
+				blackRatingChange: -14,
+			}));
+			expect(component.gameStatus).toBe('FINISHED');
+			expect(component.resultText).toContain('abandonou');
+			component.ngOnDestroy();
+		});
+
+		it('tracks socket connectionState, material advantage from FEN, and restores movesPlayed', async () => {
+			gameService['getGame'].mockResolvedValue(state({
+				fen: '4k3/8/8/8/8/8/4Q3/4K3 b - - 0 1',
+				movesPlayed: ['e2e4', 'e7e5'],
+				moveNumber: 2,
+			}));
+
+			await component.ngOnInit();
+
+			expect(component.myMaterialAdvantage).toBe(9);
+			expect(component.opponentMaterialAdvantage).toBe(0);
+			expect(component.moves).toEqual([
+				{ from: 'e2', to: 'e4', mine: true },
+				{ from: 'e7', to: 'e5', mine: false },
+			]);
+
+			connectionState$.next('RECONNECTING');
+			expect(component.connectionState).toBe('RECONNECTING');
+			component.ngOnDestroy();
+		});
+
+		it('opens result modal on finish and supports play again and profile navigation', async () => {
+			await component.ngOnInit();
+			expect(component.showResultModal).toBe(false);
+
+			events$.next(timeoutEvent({
+				type: 'RESIGNED',
+				endReason: 'RESIGNATION',
+				result: 'WHITE_WINS',
+				whiteRatingChange: 16,
+				blackRatingChange: -16,
+			}));
+
+			expect(component.showResultModal).toBe(true);
+			expect(component.gameOutcome).toBe('WIN');
+
+			component.fecharResultado();
+			expect(component.showResultModal).toBe(false);
+			component.abrirResultado();
+			expect(component.showResultModal).toBe(true);
+
+			component.jogarNovamente();
+			expect(router.navigateByUrl).toHaveBeenCalledWith('/jogar?autoSearch=1&initial=600&increment=2');
+
+			component.verPerfil();
+			expect(router.navigateByUrl).toHaveBeenCalledWith('/perfil');
+			component.ngOnDestroy();
 		});
 	});
 });

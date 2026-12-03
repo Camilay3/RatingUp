@@ -3,9 +3,10 @@ import { AuthService } from '../../services/user/auth.service';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { EditProfileComponent } from '../modais/edit-profile/edit-profile.component';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ChangePasswordComponent } from '../modais/change-password/change-password.component';
 import { AvatarSelectorComponent } from '../modais/avatar-selector/avatar-selector.component';
+import { TitleSelectorComponent } from '../modais/title-selector/title-selector.component';
 import { environment } from '../../../environments/environment';
 import { Achievements } from '../achievements/achievements';
 
@@ -18,6 +19,7 @@ import { Achievements } from '../achievements/achievements';
 export class ProfileComponent implements OnInit {
 	private readonly authService = inject(AuthService);
 	private readonly router = inject(Router);
+	private readonly route = inject(ActivatedRoute);
 	private readonly snackBar = inject(MatSnackBar);
 	private readonly cdr = inject(ChangeDetectorRef);
 	private readonly dialog = inject(MatDialog);
@@ -26,6 +28,14 @@ export class ProfileComponent implements OnInit {
 	capAtual: number = 1;
 
 	ngOnInit() {
+		if (this.route.snapshot.fragment === 'conquistas') {
+			setTimeout(() => {
+				document
+					.getElementById('conquistas')
+					?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+			});
+		}
+
 		this.authService.getProgresso().subscribe({
 			next: (response) => {
 				this.capAtual = response.data.chapter;
@@ -88,6 +98,28 @@ export class ProfileComponent implements OnInit {
 		});
 	}
 
+	abrirTituloModal() {
+		const dialogRef = this.dialog.open(TitleSelectorComponent, {
+			width: '520px',
+			panelClass: 'custom-edit-dialog',
+			disableClose: true,
+			data: {
+				currentTitle: this.user?.activeTitle || 'Iniciante',
+			},
+		});
+
+		dialogRef.afterClosed().subscribe(result => {
+			if (result) {
+				this.authService.me(true).subscribe({
+					next: (resp) => {
+						this.user = resp.data;
+						this.cdr.detectChanges();
+					},
+				});
+			}
+		});
+	}
+
 	get avatarSrc(): string {
 		return this.user?.avatarUrl
 			? `${environment.apiUrl}${this.user.avatarUrl}`
@@ -109,6 +141,14 @@ export class ProfileComponent implements OnInit {
 					error: (e) => this.snackBar.open(e.error.message, 'Fechar', { duration: 3000 }),
 				});
 			}
+		});
+	}
+
+	sair() {
+		this.authService.logout().subscribe({
+			next: () => this.router.navigateByUrl('/acesso'),
+			error: (e) =>
+				this.snackBar.open(e.error?.message || 'Erro ao sair da conta', 'Fechar', { duration: 3000 }),
 		});
 	}
 

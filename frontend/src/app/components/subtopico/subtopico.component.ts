@@ -66,10 +66,10 @@ export class SubtopicoComponent implements OnInit {
 	}
 
 	concluirSubtopico() {
-		if (this.concluindo) return;
+		if (this.concluindo || !this.subtopicoContent) return;
 		this.concluindo = true;
 
-		this.authService.atualizarProgresso(this.subtopicoContent?.chapterId!, this.subtopicoContent?.displayOrder!).subscribe({
+		this.authService.atualizarProgresso(this.subtopicoContent.chapterId, this.subtopicoContent.displayOrder).subscribe({
 			next: async () => {
 				const novas = await this.notifier.checkNewUnlocks();
 

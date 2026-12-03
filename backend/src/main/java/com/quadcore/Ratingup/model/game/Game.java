@@ -10,6 +10,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import com.github.bhlangonijr.chesslib.Side;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 import java.time.Duration;
 
 import java.time.LocalDateTime;
@@ -57,8 +59,19 @@ public class Game {
     @Enumerated(EnumType.STRING)
     private GameEndReason endReason;
 
+    private LocalDateTime startedAt;
     private LocalDateTime lastMoveAt;
     private LocalDateTime finishedAt;
+    private LocalDateTime whiteDisconnectedAt;
+    private LocalDateTime blackDisconnectedAt;
+
+    @CreationTimestamp
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    @UpdateTimestamp
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
 
     private Integer whiteRatingBefore;
     private Integer blackRatingBefore;

@@ -1,7 +1,16 @@
-<div class="jogador" [class.ativo]="active()">
+<div class="jogador" [class.ativo]="active()" [class.desconectado]="disconnected()">
 	<span class="peca" [class.branca]="color() === 'white'"
 		  [attr.aria-label]="color() === 'white' ? 'Brancas' : 'Pretas'"></span>
 	<strong class="nome">{{ name() }}</strong>
+	@if (title()) {
+	<span class="titulo-jogador" [title]="'Título: ' + title()">{{ title() }}</span>
+	}
+	@if (disconnected()) {
+	<span class="badge-offline" title="Jogador desconectado">Offline</span>
+	}
+	@if (materialAdvantage() > 0) {
+	<span class="material-score" title="Vantagem material">+{{ materialAdvantage() }}</span>
+	}
 	<span class="rating" title="Rating na categoria da partida">{{ rating() ?? '—' }}</span>
 	@if (change() !== null && change() !== undefined) {
 	<span class="delta" [class.positivo]="change()! > 0" [class.negativo]="change()! < 0">

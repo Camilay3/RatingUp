@@ -6,16 +6,17 @@ import com.github.bhlangonijr.chesslib.Square;
 import com.github.bhlangonijr.chesslib.move.Move;
 import com.quadcore.Ratingup.dto.board.*;
 import com.quadcore.Ratingup.enums.BoardStatus;
+import com.quadcore.Ratingup.event.BoardPracticeCompletedEvent;
+import com.quadcore.Ratingup.event.TacticalMoveEvent;
 import com.quadcore.Ratingup.mapper.SubtopicPracticeSessionMapper;
-import com.quadcore.Ratingup.model.board.MultipleChoiceOption;
-import com.quadcore.Ratingup.model.board.MultipleChoiceQuestion;
 import com.quadcore.Ratingup.model.board.SubtopicPracticeSession;
 import com.quadcore.Ratingup.model.book.Subtopics;
 import com.quadcore.Ratingup.repository.SubtopicPracticeSessionRepository;
 import com.quadcore.Ratingup.repository.SubtopicsRepository;
 import jakarta.persistence.EntityNotFoundException;
-import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
 
 import java.util.Arrays;
 import java.util.List;
@@ -27,6 +28,8 @@ public class SubtopicPracticeSessionService {
     private final SubtopicsRepository subtopicsRepository;
 
     private final SubtopicPracticeSessionRepository subtopicPracticeSessionRepository;
+
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     public SubtopicPracticeSessionResponseDTO startSession(Long userId, Long subtopicId) {
         Subtopics subtopic = subtopicsRepository.findById(subtopicId)
@@ -79,11 +82,21 @@ public class SubtopicPracticeSessionService {
             return SubtopicPracticeSessionMapper.toDTO(subtopicPracticeSessionRepository.save(session), subtopic);
         }
 
+        if (TacticalPatternDetector.isFork(board, move)) {
+            applicationEventPublisher.publishEvent(new TacticalMoveEvent(session.getUserId(), true));
+        }
+
         // Sequência completa,sucesso
         if (played.equals(solution)) {
+            boolean alreadyCompleted = session.getStatus() == BoardStatus.COMPLETED;
             session.setCurrentFen(board.getFen());
             session.setStatus(BoardStatus.COMPLETED);
-            return SubtopicPracticeSessionMapper.toDTO(subtopicPracticeSessionRepository.save(session), subtopic);
+            SubtopicPracticeSession saved = subtopicPracticeSessionRepository.save(session);
+            if (!alreadyCompleted) {
+                applicationEventPublisher.publishEvent(
+                        new BoardPracticeCompletedEvent(session.getUserId(), session.getSubtopicId()));
+            }
+            return SubtopicPracticeSessionMapper.toDTO(saved, subtopic);
         }
 
         // Movimento correto, sequência ainda não terminou

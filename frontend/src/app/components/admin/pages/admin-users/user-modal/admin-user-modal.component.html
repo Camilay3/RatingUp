@@ -1,0 +1,124 @@
+<div class="modal-backdrop" (click)="onBackdropClick()">
+	<div class="modal-card" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+		<header class="modal-header">
+			<h2>{{ mode() === 'details' ? 'Detalhes do Usuário' : 'Editar Usuário' }}</h2>
+			<button
+				type="button"
+				class="icon-close"
+				[disabled]="isSaving()"
+				(click)="close.emit()"
+				aria-label="Fechar modal"
+			>
+				<i class="fa-solid fa-xmark" aria-hidden="true"></i>
+			</button>
+		</header>
+
+		@if (mode() === 'details') {
+			<div class="details-body">
+				<div class="identity-row">
+					<img [src]="avatarSrc" alt="Avatar do usuário" class="modal-avatar" />
+					<div class="identity-info">
+						<h3>{{ user().nickname }}</h3>
+						<p>{{ user().name }}</p>
+						<div class="badges">
+							<span class="badge role" [class.admin]="user().role === 'ADMIN'">
+								{{ user().role }}
+							</span>
+							<span [class]="'badge status-' + statusClass">{{ statusLabel }}</span>
+						</div>
+					</div>
+				</div>
+
+				<dl class="details-grid">
+					<div>
+						<dt>ID</dt>
+						<dd>#{{ user().id }}</dd>
+					</div>
+					<div>
+						<dt>Email</dt>
+						<dd>{{ user().email }}</dd>
+					</div>
+					<div>
+						<dt>Telefone</dt>
+						<dd>{{ formatPhone(user().telefone) }}</dd>
+					</div>
+					<div>
+						<dt>Experiência</dt>
+						<dd>{{ user().experience }} XP</dd>
+					</div>
+					<div>
+						<dt>Criado em</dt>
+						<dd>{{ formatDate(user().creationDate) }}</dd>
+					</div>
+					@if (user().deletedAt) {
+						<div>
+							<dt>Desativado em</dt>
+							<dd>{{ formatDate(user().deletedAt) }}</dd>
+						</div>
+					}
+				</dl>
+			</div>
+
+			<footer class="modal-footer">
+				<button type="button" class="btn-outline" (click)="close.emit()">Fechar</button>
+				<button type="button" class="btn-primary" (click)="switchToEdit.emit()">
+					<i class="fa-solid fa-pen" aria-hidden="true"></i>
+					<span>Editar dados</span>
+				</button>
+			</footer>
+		} @else {
+			<form class="edit-form" [formGroup]="form" (ngSubmit)="onSubmit()">
+				<div class="field">
+					<label for="admin-user-name">Nome completo</label>
+					<input id="admin-user-name" type="text" formControlName="name" />
+					@if (form.controls.name.touched && form.controls.name.invalid) {
+						<span class="field-error">Informe entre 10 e 100 caracteres.</span>
+					}
+				</div>
+
+				<div class="field">
+					<label for="admin-user-nickname">Apelido (Nickname)</label>
+					<input id="admin-user-nickname" type="text" formControlName="nickname" />
+					@if (form.controls.nickname.touched && form.controls.nickname.invalid) {
+						<span class="field-error">Informe entre 8 e 16 caracteres.</span>
+					}
+				</div>
+
+				<div class="field">
+					<label for="admin-user-email">Email</label>
+					<input id="admin-user-email" type="email" formControlName="email" />
+					@if (form.controls.email.touched && form.controls.email.invalid) {
+						<span class="field-error">Informe um email válido.</span>
+					}
+				</div>
+
+				<div class="field">
+					<label for="admin-user-telefone">Telefone (apenas números)</label>
+					<input id="admin-user-telefone" type="text" formControlName="telefone" />
+					@if (form.controls.telefone.touched && form.controls.telefone.invalid) {
+						<span class="field-error">Informe de 8 a 11 dígitos numéricos.</span>
+					}
+				</div>
+
+				<footer class="modal-footer">
+					<button
+						type="button"
+						class="btn-outline"
+						[disabled]="isSaving()"
+						(click)="close.emit()"
+					>
+						Cancelar
+					</button>
+					<button type="submit" class="btn-primary" [disabled]="form.invalid || isSaving()">
+						@if (isSaving()) {
+							<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+							<span>Salvando...</span>
+						} @else {
+							<span>Salvar alterações</span>
+						}
+					</button>
+				</footer>
+			</form>
+		}
+	</div>
+</div>

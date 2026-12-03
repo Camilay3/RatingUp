@@ -1,0 +1,145 @@
+<section class="lessons-page">
+	<div class="selector-bar">
+		<div class="pickers">
+			<label class="picker">
+				<span>Capítulo</span>
+				<select
+					[ngModel]="selectedChapterId()"
+					(ngModelChange)="onChapterChange($event)"
+					[disabled]="chapters().length === 0"
+					aria-label="Selecionar capítulo"
+				>
+					@for (chapter of chapters(); track chapter.id) {
+						<option [ngValue]="chapter.id">#{{ chapter.displayOrder }} — {{ chapter.title }}</option>
+					}
+				</select>
+			</label>
+
+			<label class="picker">
+				<span>Subtópico</span>
+				<select
+					[ngModel]="selectedSubtopicId()"
+					(ngModelChange)="onSubtopicChange($event)"
+					[disabled]="subtopics().length === 0"
+					aria-label="Selecionar subtópico"
+				>
+					@for (sub of subtopics(); track sub.id) {
+						<option [ngValue]="sub.id">#{{ sub.displayOrder }} — {{ sub.title }}</option>
+					}
+				</select>
+			</label>
+		</div>
+
+		@if (lesson()) {
+			<div class="bar-right">
+				<span class="type-badge" [class.quiz]="lesson()!.type === 'MULTIPLE_CHOICE'">
+					{{ lesson()!.type === 'BOARD' ? 'Tabuleiro (BOARD)' : 'Quiz (MULTIPLE_CHOICE)' }}
+				</span>
+
+				<div class="tabs" role="tablist">
+					<button
+						type="button"
+						[class.active]="activeTab() === 'editor'"
+						(click)="activeTab.set('editor')"
+					>
+						<i class="fa-solid fa-pen-ruler" aria-hidden="true"></i>
+						<span>Editor</span>
+					</button>
+					<button
+						type="button"
+						[class.active]="activeTab() === 'preview'"
+						(click)="activeTab.set('preview')"
+					>
+						<i class="fa-solid fa-eye" aria-hidden="true"></i>
+						<span>Preview do Aluno</span>
+					</button>
+				</div>
+			</div>
+		}
+	</div>
+
+	@if (isLoading() || isLoadingLesson()) {
+		<div class="state-box">
+			<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+			<p>Carregando conteúdo da lição...</p>
+		</div>
+	} @else if (loadError()) {
+		<div class="state-box error">
+			<i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+			<p>{{ loadError() }}</p>
+			<button type="button" class="btn-primary" (click)="loadChapters()">Tentar novamente</button>
+		</div>
+	} @else if (!lesson()) {
+		<div class="state-box">
+			<i class="fa-solid fa-chess-board" aria-hidden="true"></i>
+			<p>Selecione ou crie um subtópico para editar o conteúdo da lição.</p>
+			<a routerLink="/admin/subtopicos" class="btn-link">Ir para Subtópicos</a>
+		</div>
+	} @else if (activeTab() === 'editor') {
+		<div class="editor-stack">
+			<section class="editor-card">
+				<div class="card-head">
+					<h2>Conteúdo Teórico da Página</h2>
+					<button
+						type="button"
+						class="btn-primary"
+						[disabled]="!textContent().trim() || isSavingText()"
+						(click)="saveTextContent()"
+					>
+						@if (isSavingText()) {
+							<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+							<span>Salvando...</span>
+						} @else {
+							<span>Salvar conteúdo teórico</span>
+						}
+					</button>
+				</div>
+
+				<textarea
+					rows="5"
+					[ngModel]="textContent()"
+					(ngModelChange)="textContent.set($event)"
+					placeholder="Texto ou HTML exibido na página teórica do livro..."
+					aria-label="Conteúdo teórico da lição"
+				></textarea>
+			</section>
+
+			<section class="editor-card">
+				<div class="card-head">
+					<h2>
+						{{
+							lesson()!.type === 'BOARD'
+								? 'Editor Visual de Tabuleiro (Chessground)'
+								: 'Editor de Questão de Múltipla Escolha'
+						}}
+					</h2>
+				</div>
+
+				@if (lesson()!.type === 'BOARD') {
+					<app-admin-board-editor
+						[subtopicId]="lesson()!.subtopicId"
+						[board]="lesson()!.board"
+						(boardChanged)="onBoardChanged($event)"
+						(draftChanged)="previewBoardDraft.set($event)"
+					/>
+				} @else {
+					<app-admin-quiz-editor
+						[subtopicId]="lesson()!.subtopicId"
+						[question]="lesson()!.question"
+						(questionChanged)="onQuestionChanged($event)"
+						(draftChanged)="previewQuizDraft.set($event)"
+					/>
+				}
+			</section>
+		</div>
+	} @else {
+		<app-admin-lesson-preview
+			[title]="lesson()!.title"
+			[type]="lesson()!.type"
+			[content]="textContent()"
+			[board]="previewBoardDraft()"
+			[questionText]="previewQuizDraft().questionText"
+			[options]="previewQuizDraft().options"
+		/>
+	}
+</section>

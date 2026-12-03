@@ -88,4 +88,68 @@ describe('AchievementNotifierService', () => {
 
     expect(await service.checkNewUnlocks()).toBe(0);
   });
+
+  it('enfileira múltiplos toasts em FIFO e faz auto-dismiss sequencial', () => {
+    jest.useFakeTimers();
+    try {
+      service.push([ua(1, true), ua(2, true)]);
+
+      expect(service.activeToast()?.achievementId).toBe(1);
+      expect(service.remainingToastCount()).toBe(1);
+
+      jest.advanceTimersByTime(service.autoDismissMs);
+      expect(service.activeToast()?.achievementId).toBe(2);
+      expect(service.remainingToastCount()).toBe(0);
+
+      jest.advanceTimersByTime(service.autoDismissMs);
+      expect(service.activeToast()).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('pausa e retoma o auto-dismiss sem descartar o toast ativo', () => {
+    jest.useFakeTimers();
+    try {
+      service.push([ua(1, true)]);
+      service.pauseAutoDismiss();
+
+      jest.advanceTimersByTime(service.autoDismissMs * 2);
+      expect(service.activeToast()?.achievementId).toBe(1);
+
+      service.resumeAutoDismiss();
+      jest.advanceTimersByTime(service.autoDismissMs);
+      expect(service.activeToast()).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('suporta init idempotente, deduplicação de checagem concorrente, clearToasts e reset', async () => {
+    expect(service.isInitialized()).toBe(false);
+    current = [ua(1, true)];
+    service.init();
+    expect(service.isInitialized()).toBe(true);
+
+    // Nova chamada a init() não faz segunda consulta
+    current = [ua(1, true), ua(2, true)];
+    service.init();
+    const p1 = service.checkNewUnlocks();
+    const p2 = service.checkNewUnlocks();
+    const [r1, r2] = await Promise.all([p1, p2]);
+    expect(r1).toBe(1);
+    expect(r2).toBe(1);
+
+    service.push([]);
+    expect(service.activeToast()?.achievementId).toBe(2);
+
+    service.clearToasts();
+    expect(service.toastQueue()).toEqual([]);
+
+    service.push([ua(3, true)]);
+    service.reset();
+    expect(service.isInitialized()).toBe(false);
+    expect(service.pending()).toEqual([]);
+    expect(service.activeToast()).toBeNull();
+  });
 });

@@ -1,0 +1,194 @@
+@if (!question()) {
+	<form class="quiz-create" [formGroup]="createForm" (ngSubmit)="createQuestion()">
+		<div class="field">
+			<label for="new-question-text">Enunciado da questão</label>
+			<textarea
+				id="new-question-text"
+				rows="3"
+				formControlName="questionText"
+				placeholder="Digite a pergunta que será exibida ao aluno..."
+			></textarea>
+			@if (createForm.controls.questionText.touched && createForm.controls.questionText.invalid) {
+				<span class="field-error">O enunciado da questão é obrigatório.</span>
+			}
+		</div>
+
+		<div class="options-header">
+			<h3>Alternativas de resposta</h3>
+			<button type="button" class="btn-outline" (click)="addDraftOption()">
+				<i class="fa-solid fa-plus" aria-hidden="true"></i>
+				<span>Adicionar opção</span>
+			</button>
+		</div>
+
+		<div class="options-list" formArrayName="options">
+			@for (optCtrl of optionsArray.controls; track $index) {
+				<div class="option-row" [formGroupName]="$index">
+					<button
+						type="button"
+						class="correct-toggle"
+						[class.active]="optCtrl.get('isCorrect')?.value"
+						(click)="setDraftCorrect($index)"
+						title="Marcar como resposta correta"
+					>
+						<i
+							class="fa-solid"
+							[class.fa-circle-check]="optCtrl.get('isCorrect')?.value"
+							[class.fa-circle]="!optCtrl.get('isCorrect')?.value"
+							aria-hidden="true"
+						></i>
+						<span>{{ optCtrl.get('isCorrect')?.value ? 'Correta' : 'Incorreta' }}</span>
+					</button>
+
+					<input
+						type="text"
+						formControlName="optionText"
+						[placeholder]="'Texto da alternativa ' + ($index + 1)"
+					/>
+
+					<button
+						type="button"
+						class="icon-danger"
+						[disabled]="optionsArray.length <= 2"
+						(click)="removeDraftOption($index)"
+						aria-label="Remover alternativa"
+					>
+						<i class="fa-solid fa-trash" aria-hidden="true"></i>
+					</button>
+				</div>
+			}
+		</div>
+
+		@if (draftValidationError()) {
+			<p class="validation-hint">
+				<i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+				{{ draftValidationError() }}
+			</p>
+		}
+
+		<div class="actions-end">
+			<button
+				type="submit"
+				class="btn-primary"
+				[disabled]="createForm.controls.questionText.invalid || !!draftValidationError() || isBusy()"
+			>
+				@if (isBusy()) {
+					<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+					<span>Criando...</span>
+				} @else {
+					<span>Criar questão</span>
+				}
+			</button>
+		</div>
+	</form>
+} @else {
+	<div class="quiz-edit">
+		<div class="field">
+			<label for="edit-question-text">Enunciado da questão</label>
+			<textarea
+				id="edit-question-text"
+				rows="3"
+				[ngModel]="questionTextEdit()"
+				(ngModelChange)="onQuestionTextChange($event)"
+			></textarea>
+		</div>
+
+		<div class="actions-between">
+			<button
+				type="button"
+				class="btn-danger"
+				[disabled]="isBusy()"
+				(click)="confirmDeleteQuestion()"
+			>
+				<i class="fa-solid fa-trash" aria-hidden="true"></i>
+				<span>Excluir questão</span>
+			</button>
+			<button
+				type="button"
+				class="btn-primary"
+				[disabled]="!questionTextEdit().trim() || isBusy()"
+				(click)="saveQuestionText()"
+			>
+				<span>Salvar enunciado</span>
+			</button>
+		</div>
+
+		<div class="options-block">
+			<h3>Opções cadastradas ({{ question()!.options.length }})</h3>
+			@for (option of question()!.options; track option.id) {
+				<div class="option-row">
+					<button
+						type="button"
+						class="correct-toggle"
+						[class.active]="option.isCorrect"
+						[disabled]="option.isCorrect || isBusy()"
+						(click)="markOptionAsCorrect(option)"
+					>
+						<i
+							class="fa-solid"
+							[class.fa-circle-check]="option.isCorrect"
+							[class.fa-circle]="!option.isCorrect"
+							aria-hidden="true"
+						></i>
+						<span>{{ option.isCorrect ? 'Correta' : 'Definir correta' }}</span>
+					</button>
+
+					<input
+						type="text"
+						[ngModel]="getOptionDraftText(option)"
+						(ngModelChange)="setOptionDraftText(option.id, $event)"
+					/>
+
+					<button
+						type="button"
+						class="btn-outline small-btn"
+						[disabled]="!getOptionDraftText(option).trim() || isBusy()"
+						(click)="saveOptionText(option)"
+					>
+						Salvar
+					</button>
+
+					<button
+						type="button"
+						class="icon-danger"
+						[disabled]="question()!.options.length <= 2 || option.isCorrect || isBusy()"
+						(click)="confirmDeleteOption(option)"
+						aria-label="Excluir opção"
+					>
+						<i class="fa-solid fa-trash" aria-hidden="true"></i>
+					</button>
+				</div>
+			}
+		</div>
+
+		<div class="add-option-box">
+			<input
+				type="text"
+				placeholder="Nova opção de resposta..."
+				[ngModel]="newOptionText()"
+				(ngModelChange)="newOptionText.set($event)"
+			/>
+			<button
+				type="button"
+				class="btn-primary"
+				[disabled]="!newOptionText().trim() || isBusy()"
+				(click)="addNewOption()"
+			>
+				<i class="fa-solid fa-plus" aria-hidden="true"></i>
+				<span>Adicionar opção</span>
+			</button>
+		</div>
+	</div>
+}
+
+@if (confirmDialog()) {
+	<app-admin-confirm-dialog
+		[title]="confirmDialog()!.title"
+		[message]="confirmDialog()!.message"
+		[confirmLabel]="confirmDialog()!.confirmLabel"
+		variant="danger"
+		[isBusy]="isBusy()"
+		(confirm)="executeConfirmDialog()"
+		(cancel)="cancelConfirmDialog()"
+	/>
+}

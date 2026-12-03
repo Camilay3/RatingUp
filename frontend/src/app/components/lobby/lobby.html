@@ -10,6 +10,15 @@
 			<div class="acoes">
 				<button class="small outline" routerLink="/perfil">Perfil</button>
 				<button class="small outline" routerLink="/">Voltar para o início</button>
+				<button
+					type="button"
+					class="logout-btn"
+					title="Sair da conta"
+					aria-label="Sair da conta"
+					(click)="sair()"
+				>
+					<i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+				</button>
 			</div>
 		</div>
 
@@ -36,13 +45,15 @@
 		</div>
 
 		<div class="rodape-topo">
-			<button class="criarPartida" [disabled]="isBusy" (click)="criar()">
-			Criar partida ·
-			<app-time-control-badge
-			[label]="categoryLabel(effectiveCategory)"
-			[initialSeconds]="selectedControl.initialSeconds"
-			[incrementSeconds]="increment" />
-			</button>
+			<div class="botoes-acao">
+				<button class="buscarPartida" [disabled]="isBusy || matchmakingMode === 'SEARCHING'" (click)="buscarPartida()">
+					<i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+					Buscar partida
+				</button>
+				<button class="outline criarPartida" [disabled]="isBusy || matchmakingMode === 'SEARCHING'" (click)="criar()">
+					Criar mesa
+				</button>
+			</div>
 
 			<div class="incremento">
 			<p class="eyebrow">Acréscimo por jogada</p>
@@ -147,5 +158,54 @@
 			<app-ratings-panel [rows]="ratingRows" />
 			}
 		</section>
+
+		<section class="grupo estatisticas">
+			<app-history-panel
+				[items]="history"
+				[page]="historyPage"
+				[totalPages]="historyTotalPages"
+				[category]="historyCategory"
+				[isLoading]="isLoadingHistory"
+				[error]="historyError"
+				(pageChange)="carregarHistorico($event)"
+				(categoryChange)="mudarCategoriaHistorico($event)"
+				(retry)="carregarHistorico()" />
+		</section>
+
+		<section class="grupo estatisticas">
+			<app-leaderboard-panel
+				[entries]="leaderboard"
+				[page]="leaderboardPage"
+				[totalPages]="leaderboardTotalPages"
+				[category]="leaderboardCategory"
+				[myUserId]="myUserId"
+				[isLoading]="isLoadingLeaderboard"
+				[error]="leaderboardError"
+				(pageChange)="carregarRanking($event)"
+				(categoryChange)="mudarCategoriaRanking($event)"
+				(retry)="carregarRanking()" />
+		</section>
 	</div>
 </section>
+
+@if (matchmakingMode !== 'IDLE') {
+	<app-matchmaking-panel
+		[mode]="matchmakingMode"
+		[connectionState]="connectionState"
+		[elapsedSeconds]="searchElapsedSeconds"
+		[categoryLabel]="categoryLabel(effectiveCategory)"
+		[initialSeconds]="selectedControl.initialSeconds"
+		[incrementSeconds]="increment"
+		[myNickname]="myNickname"
+		[myAvatarSrc]="myAvatarSrc"
+		[opponentNickname]="matchedOpponentNickname"
+		[opponentAvatarSrc]="matchedOpponentAvatarSrc"
+		[myColor]="matchedColor"
+		[errorMessage]="matchmakingError"
+		[isCancelling]="isCancellingSearch"
+		(cancel)="cancelarBusca()"
+		(retry)="buscarPartida()"
+		(close)="fecharPainelMatchmaking()"
+		(enterNow)="irParaPartidaAgora()"
+	/>
+}

@@ -1,0 +1,41 @@
+<div class="dialog-backdrop" (click)="onBackdropClick()">
+	<div
+		class="dialog-card"
+		role="alertdialog"
+		aria-modal="true"
+		(click)="$event.stopPropagation()"
+	>
+		<div class="dialog-header">
+			<div [class]="'dialog-icon icon-' + variant()">
+				<i
+					class="fa-solid"
+					[class.fa-triangle-exclamation]="variant() === 'danger' || variant() === 'warning'"
+					[class.fa-shield-halved]="variant() === 'primary'"
+					aria-hidden="true"
+				></i>
+			</div>
+			<h2>{{ title() }}</h2>
+		</div>
+
+		<p class="dialog-message">{{ message() }}</p>
+
+		<div class="dialog-actions">
+			<button type="button" class="btn-cancel" [disabled]="isBusy()" (click)="cancel.emit()">
+				{{ cancelLabel() }}
+			</button>
+			<button
+				type="button"
+				[class]="'btn-confirm btn-' + variant()"
+				[disabled]="isBusy()"
+				(click)="confirm.emit()"
+			>
+				@if (isBusy()) {
+					<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+					<span>Processando...</span>
+				} @else {
+					<span>{{ confirmLabel() }}</span>
+				}
+			</button>
+		</div>
+	</div>
+</div>

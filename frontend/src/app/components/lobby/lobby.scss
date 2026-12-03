@@ -45,10 +45,26 @@
 	    gap: 1rem;
     }
 
+    .botoes-acao {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .buscarPartida,
     .criarPartida {
-	    margin: 0;
-	    align-self: flex-start;
-    	min-width: 220px;
+      margin: 0;
+      align-self: stretch;
+      min-width: 200px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+    }
+
+    .buscarPartida {
+      border: 1px solid var(--primary);
     }
 
     // tipo de partida à esquerda, acréscimo à direita
@@ -97,11 +113,30 @@
     .acoes {
 	    display: flex;
 	    flex-wrap: wrap;
+	    align-items: center;
 	    justify-content: flex-end;
 	    gap: 0.6rem;
 	    flex-shrink: 0;
 
 	    button { margin: 0; }
+
+	    button.logout-btn {
+		    width: 34px !important;
+		    height: 34px !important;
+		    padding: 0 !important;
+		    border-radius: 8px !important;
+		    background: transparent !important;
+		    box-shadow: none !important;
+		    color: var(--alert) !important;
+		    display: grid;
+		    place-items: center;
+		    font-size: 1.15rem !important;
+
+		    &:hover {
+			    background: color-mix(in srgb, var(--alert) 12%, transparent) !important;
+			    color: var(--alertHover) !important;
+		    }
+	    }
     }
   }
 
@@ -250,7 +285,14 @@
         }
       }
 
+      .botoes-acao {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .buscarPartida,
       .criarPartida {
+        width: 100%;
         align-self: stretch; // botão ocupa a largura toda no mobile
       }
     }

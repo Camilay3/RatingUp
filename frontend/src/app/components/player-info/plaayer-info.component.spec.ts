@@ -54,4 +54,24 @@ describe('PlayerInfoComponent', () => {
 	it('hides the clock when there is no time information', () => {
 		expect(render({}).querySelector('.relogio')).toBeNull();
 	});
+
+	it('displays offline badge and positive material advantage when provided', () => {
+		const el = render({ disconnected: true, materialAdvantage: 5 });
+
+		expect(el.querySelector('.jogador')?.classList).toContain('desconectado');
+		expect(text(el, '.badge-offline')).toBe('Offline');
+		expect(text(el, '.material-score')).toBe('+5');
+
+		const neutral = render({ disconnected: false, materialAdvantage: 0 });
+		expect(neutral.querySelector('.badge-offline')).toBeNull();
+		expect(neutral.querySelector('.material-score')).toBeNull();
+	});
+
+	it('displays the player title next to the name when provided and hides it otherwise', () => {
+		const withTitle = render({ title: 'Teórico' });
+		expect(text(withTitle, '.titulo-jogador')).toBe('Teórico');
+
+		const withoutTitle = render({ title: null });
+		expect(withoutTitle.querySelector('.titulo-jogador')).toBeNull();
+	});
 });

@@ -29,6 +29,8 @@ import java.util.List;
 @NoArgsConstructor
 public class User implements UserDetails {
 
+    public static final String DEFAULT_TITLE = "Iniciante";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -71,6 +73,18 @@ public class User implements UserDetails {
     @CreationTimestamp
     private LocalDateTime creationDate;
 
+    @Column(nullable = false)
+    private boolean active = true;
+
+    @Column(nullable = false)
+    private boolean blocked = false;
+
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+
+    @Column(name = "active_title", nullable = false, length = 50)
+    private String activeTitle = DEFAULT_TITLE;
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return List.of(new SimpleGrantedAuthority("ROLE_" + getRole().name()));
@@ -93,7 +107,7 @@ public class User implements UserDetails {
 
     @Override
     public boolean isAccountNonLocked() {
-        return true;
+        return !this.blocked;
     }
 
     @Override
@@ -103,7 +117,7 @@ public class User implements UserDetails {
 
     @Override
     public boolean isEnabled() {
-        return true;
+        return this.active;
     }
     
     @Override

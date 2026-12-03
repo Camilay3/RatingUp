@@ -8,12 +8,15 @@ describe('routes', () => {
 	it('defines the public, protected and fallback routes', () => {
 		expect(routes.map(({ path }) => path)).toEqual([
 			'lading', 'acesso', 'esqueci-senha', '', 'subtopico', 'perfil',
-			'jogar', 'partida/:id', '**',
+			'jogar', 'partida/:id', 'admin', '**',
 		]);
 
 		expect(byPath('lading').canActivate).toHaveLength(1);
 		expect(byPath('acesso').canActivate).toHaveLength(1);
 		expect(byPath('').canActivate).toHaveLength(1);
+		expect(byPath('admin').canActivate).toHaveLength(1);
+		expect(byPath('admin').canActivateChild).toHaveLength(1);
+		expect(byPath('admin').loadChildren).toBeDefined();
 		expect(byPath('**').component).toBeDefined();
 	});
 });

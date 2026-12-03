@@ -232,5 +232,34 @@ describe('PageComponent', () => {
 		fixture = TestBed.createComponent(PageComponent);
 		component = fixture.componentInstance;
 		expect(component.avatarSrc).toBe('/userDefault.webp');
-   	});
+	});
+
+	it('renders the admin shortcut only for ADMIN users and navigates to /admin', () => {
+		const homePage = {
+			type: 'home',
+			nickname: 'Ada',
+			isFirstHome: true,
+			chunkOffset: 0,
+			summary: [],
+		} as any;
+
+		auth.getMyUser.mockReturnValue({ data: { nickname: 'Ada', role: 'USER', avatarUrl: null } });
+		fixture.componentRef.setInput('page', homePage);
+		fixture.componentRef.setInput('side', 'verso');
+		fixture.detectChanges();
+		expect(component.isAdmin).toBe(false);
+		expect(fixture.nativeElement.querySelector('.admin-btn')).toBeNull();
+
+		auth.getMyUser.mockReturnValue({ data: { nickname: 'Ada', role: 'ADMIN', avatarUrl: null } });
+		fixture.detectChanges();
+		expect(component.isAdmin).toBe(true);
+
+		const adminBtn = fixture.nativeElement.querySelector('.admin-btn') as HTMLButtonElement;
+		expect(adminBtn).not.toBeNull();
+		const clickEvent = new MouseEvent('click', { bubbles: true });
+		const stopPropagationSpy = jest.spyOn(clickEvent, 'stopPropagation');
+		adminBtn.dispatchEvent(clickEvent);
+		expect(stopPropagationSpy).toHaveBeenCalled();
+		expect(router.navigateByUrl).toHaveBeenCalledWith('/admin');
+	});
 });
