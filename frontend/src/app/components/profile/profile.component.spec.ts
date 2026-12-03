@@ -51,7 +51,7 @@ describe('ProfileComponent', () => {
 		component = fixture.componentInstance;
 		element = fixture.nativeElement;
 		router = TestBed.inject(Router);
-		jest.spyOn(router, 'navigateByUrl');
+		jest.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
 		fixture.detectChanges();
 	});
 
