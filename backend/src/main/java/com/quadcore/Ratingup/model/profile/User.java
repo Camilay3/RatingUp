@@ -29,6 +29,8 @@ import java.util.List;
 @NoArgsConstructor
 public class User implements UserDetails {
 
+    public static final String DEFAULT_TITLE = "Iniciante";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -79,6 +81,9 @@ public class User implements UserDetails {
 
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
+
+    @Column(name = "active_title", nullable = false, length = 50)
+    private String activeTitle = DEFAULT_TITLE;
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {

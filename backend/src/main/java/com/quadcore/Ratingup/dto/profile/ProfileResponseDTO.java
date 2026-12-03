@@ -17,7 +17,8 @@ public record ProfileResponseDTO(
         int experience,
         boolean active,
         boolean blocked,
-        LocalDateTime deletedAt
+        LocalDateTime deletedAt,
+        String activeTitle
 ) {
     public ProfileResponseDTO(User user) {
         this(
@@ -32,7 +33,10 @@ public record ProfileResponseDTO(
                 user.getExperience(),
                 user.isActive(),
                 user.isBlocked(),
-                user.getDeletedAt()
+                user.getDeletedAt(),
+                user.getActiveTitle() != null && !user.getActiveTitle().isBlank()
+                        ? user.getActiveTitle()
+                        : User.DEFAULT_TITLE
         );
     }
 }
