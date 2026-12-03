@@ -446,6 +446,15 @@ export class Lobby implements OnInit, OnDestroy {
 		}
 	}
 
+	sair() {
+		this.matchmakingService.disconnect();
+		this.authService.logout().subscribe({
+			next: () => this.router.navigateByUrl('/acesso'),
+			error: (e) =>
+				this.snackBar.open(e.error?.message || 'Erro ao sair da conta', 'Fechar', { duration: 3000 }),
+		});
+	}
+
 	private handleQueueExpired() {
 		this.stopSearchClock();
 		this.matchmakingService.disconnect();

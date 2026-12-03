@@ -10,6 +10,15 @@
 			<div class="acoes">
 				<button class="small outline" routerLink="/perfil">Perfil</button>
 				<button class="small outline" routerLink="/">Voltar para o início</button>
+				<button
+					type="button"
+					class="logout-btn"
+					title="Sair da conta"
+					aria-label="Sair da conta"
+					(click)="sair()"
+				>
+					<i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+				</button>
 			</div>
 		</div>
 

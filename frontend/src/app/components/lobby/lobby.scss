@@ -112,11 +112,30 @@
     .acoes {
 	    display: flex;
 	    flex-wrap: wrap;
+	    align-items: center;
 	    justify-content: flex-end;
 	    gap: 0.6rem;
 	    flex-shrink: 0;
 
 	    button { margin: 0; }
+
+	    button.logout-btn {
+		    width: 34px !important;
+		    height: 34px !important;
+		    padding: 0 !important;
+		    border-radius: 8px !important;
+		    background: transparent !important;
+		    box-shadow: none !important;
+		    color: var(--alert) !important;
+		    display: grid;
+		    place-items: center;
+		    font-size: 1.15rem !important;
+
+		    &:hover {
+			    background: color-mix(in srgb, var(--alert) 12%, transparent) !important;
+			    color: var(--alertHover) !important;
+		    }
+	    }
     }
   }
 

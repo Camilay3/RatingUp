@@ -39,7 +39,7 @@ describe('Lobby', () => {
 		toRatingRows: jest.Mock;
 		skillLabel: jest.Mock;
 	};
-	let authService: { getMyUser: any; me: jest.Mock };
+	let authService: { getMyUser: any; me: jest.Mock; logout: jest.Mock };
 	let snackBar: { open: jest.Mock };
 	let navigate: jest.SpyInstance;
 	let component: Lobby;
@@ -107,6 +107,7 @@ describe('Lobby', () => {
 		authService = {
 			getMyUser: userSignal.asReadonly(),
 			me: jest.fn().mockReturnValue(of(userSignal())),
+			logout: jest.fn().mockReturnValue(of(undefined)),
 		};
 
 		ratingService = {
@@ -626,6 +627,18 @@ describe('Lobby', () => {
 			await expect((component as any).inicializarMatchmaking()).resolves.toBeUndefined();
 
 			component.ngOnDestroy();
+		});
+
+		it('desconecta matchmaking e redireciona ao fazer logout no lobby', () => {
+			const navigateByUrlSpy = jest.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+
+			component.sair();
+			expect(matchmakingService.disconnect).toHaveBeenCalled();
+			expect(navigateByUrlSpy).toHaveBeenCalledWith('/acesso');
+
+			authService.logout.mockReturnValueOnce(throwError(() => ({ error: {} })));
+			component.sair();
+			expect(snackBar.open).toHaveBeenCalledWith('Erro ao sair da conta', 'Fechar', { duration: 3000 });
 		});
 	});
 });
