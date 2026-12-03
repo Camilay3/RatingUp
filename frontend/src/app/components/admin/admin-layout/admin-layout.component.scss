@@ -322,12 +322,14 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
+		vertical-align: middle;
 		font-size: 0.85rem;
 		flex-shrink: 0;
 		background-color: var(--secondary);
 		color: var(--primary);
 		border: 1px solid color-mix(in srgb, var(--primary) 18%, transparent);
 		i { color: inherit; }
+		& + button.action-btn { margin-left: 0.35rem; }
 		&:hover:not(:disabled) { background-color: var(--primary); color: var(--white); border-color: var(--primary); }
 		&.warning:hover:not(:disabled) { background-color: var(--accent); color: var(--espresso); border-color: var(--accent); }
 		&.danger:hover:not(:disabled) { background-color: var(--alert); color: var(--white); border-color: var(--alert); }
@@ -442,10 +444,17 @@
 	}
 
 	button.menu-toggle {
+		display: none;
 		width: 38px;
 		height: 38px;
 		padding: 0;
 		background-color: var(--primary);
 		color: var(--white);
+	}
+
+	@media (max-width: 900px) {
+		button.menu-toggle {
+			display: inline-flex;
+		}
 	}
 }

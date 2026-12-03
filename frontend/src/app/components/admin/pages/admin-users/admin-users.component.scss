@@ -15,9 +15,7 @@ $borda-forte: color-mix(in srgb, var(--primary) 28%, transparent);
 	padding: 0.9rem 1.1rem; display: flex; flex-direction: column; gap: 0.2rem;
 	.summary-label { font-size: 0.78rem; font-weight: 700; color: var(--caramelo); text-transform: uppercase; }
 	strong { font-size: 1.5rem; color: var(--primary); font-family: var(--title-font-family); }
-	.text-success { color: var(--success); }
-	.text-warning { color: var(--accent); }
-	.text-alert { color: var(--alert); }
+	.text-success, .text-warning, .text-alert { color: var(--primary); }
 }
 
 .toolbar { padding: 0.85rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem; }
@@ -85,7 +83,7 @@ table {
 	&.status-inactive { background: color-mix(in srgb, var(--alert) 16%, transparent); color: var(--alert); }
 }
 
-.actions-cell { display: flex; justify-content: flex-end; align-items: center; white-space: nowrap; gap: 0.35rem; }
+.actions-cell { text-align: right; white-space: nowrap; vertical-align: middle; }
 
 .action-btn {
 	padding: 0.42rem 0.52rem; background: var(--secondary); color: var(--primary);
