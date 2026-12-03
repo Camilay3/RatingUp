@@ -11,11 +11,11 @@ O workflow **CI** é executado automaticamente em eventos de `push` e `pull_requ
 1. **Estágio 1 — Qualidade e Build (paralelos):**
    - **`frontend-lint` (`Frontend — Lint (ESLint)`)**: executa `npm ci` e `npm run lint` na pasta `frontend/` com Node `22.12.0`.
    - **`frontend-build` (`Frontend — Build de produção`)**: executa `npm ci` e `npm run build -- --configuration=production` na pasta `frontend/` com Node `22.12.0`, validando a geração do bundle e descartando `dist/` ao final.
-   - **`backend-static-analysis` (`Backend — Análise estática (Checkstyle & SpotBugs)`)**: executa `./mvnw -B compile checkstyle:check spotbugs:check` na pasta `backend/` com Java `21` (Temurin).
-   - **`backend-build` (`Backend — Build independente`)**: executa `./mvnw -B -ntp clean package -DskipTests` na pasta `backend/` com Java `21` (Temurin), sem depender de Docker, validando compilação e geração do JAR.
+   - **`backend-static-analysis` (`Backend — Análise estática (Checkstyle & SpotBugs)`)**: executa `mvn -B compile checkstyle:check spotbugs:check` na pasta `backend/` com Java `21` (Temurin).
+   - **`backend-build` (`Backend — Build independente`)**: executa `mvn -B -ntp clean package -DskipTests` na pasta `backend/` com Java `21` (Temurin), sem depender de Docker, validando compilação e geração do JAR.
 2. **Estágio 2 — Testes Unitários e Cobertura:**
    - **`frontend-tests` (`Frontend — Testes e cobertura (Jest)`)** *(depende de `frontend-lint` e `frontend-build`)*: executa os testes Jest com cobertura (`npm test -- --runInBand`), publica o artefato `frontend-coverage-report` (`frontend/coverage/`), adiciona a tabela de cobertura ao resumo do check (`GITHUB_STEP_SUMMARY`) e atualiza comentário no PR.
-   - **`backend-tests` (`Backend — Testes e cobertura (JaCoCo)`)** *(depende de `backend-static-analysis` e `backend-build`)*: executa `./mvnw -B -ntp clean verify jacoco:report` (acionando `jacoco:check` com mínimo de 60% de instruções), publica o artefato `backend-coverage-report` (`backend/target/site/jacoco/`), adiciona a tabela de cobertura ao resumo do check (`GITHUB_STEP_SUMMARY`) e atualiza comentário no PR.
+   - **`backend-tests` (`Backend — Testes e cobertura (JaCoCo)`)** *(depende de `backend-static-analysis` e `backend-build`)*: executa `mvn -B -ntp clean verify jacoco:report` (acionando `jacoco:check` com mínimo de 60% de instruções), publica o artefato `backend-coverage-report` (`backend/target/site/jacoco/`), adiciona a tabela de cobertura ao resumo do check (`GITHUB_STEP_SUMMARY`) e atualiza comentário no PR.
 3. **Estágio 3 — Testes de Integração E2E:**
    - **`robot-tests` (`E2E — Testes de integração (Robot Framework)`)** *(depende de `frontend-tests` e `backend-tests`)*: sobe o ambiente completo via Docker Compose, aguarda o healthcheck do backend (falhando se não ficar `healthy`), executa os testes Robot Framework e publica o artefato `robot-report`.
 
@@ -60,5 +60,5 @@ docker run --rm -v "$PWD/frontend:/app" -w /app node:22-alpine sh -c "npm instal
 
 ### Rodar compilação, Checkstyle e SpotBugs no backend
 ```bash
-docker run --rm -v "$PWD/backend:/app" -w /app eclipse-temurin:21-jdk ./mvnw -B compile checkstyle:check spotbugs:check
+docker run --rm -v "$PWD/backend:/app" -w /app maven:3.9-eclipse-temurin-21 mvn -B compile checkstyle:check spotbugs:check
 ```

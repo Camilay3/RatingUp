@@ -98,7 +98,7 @@ jobs:
 
       - name: Rodar Checkstyle e SpotBugs
         working-directory: backend
-        run: ./mvnw -B compile checkstyle:check spotbugs:check
+        run: mvn -B compile checkstyle:check spotbugs:check
 
   backend-build:
     name: Backend — Build independente
@@ -117,7 +117,7 @@ jobs:
 
       - name: Compilar e empacotar backend (sem testes)
         working-directory: backend
-        run: ./mvnw -B -ntp clean package -DskipTests
+        run: mvn -B -ntp clean package -DskipTests
 
       - name: Verificar artefato gerado
         working-directory: backend
@@ -132,11 +132,11 @@ jobs:
       - name: Reportar falha de compilação
         if: failure()
         run: |
-          echo "::error title=Falha no build do backend::A compilação ou empacotamento (./mvnw -B -ntp clean package -DskipTests) falhou. Verifique os erros acima."
+          echo "::error title=Falha no build do backend::A compilação ou empacotamento (mvn -B -ntp clean package -DskipTests) falhou. Verifique os erros acima."
           {
             echo "### ❌ Falha no build do backend"
             echo ""
-            echo "O comando \`./mvnw -B -ntp clean package -DskipTests\` falhou fora do ambiente Docker."
+            echo "O comando \`mvn -B -ntp clean package -DskipTests\` falhou fora do ambiente Docker."
             echo "Verifique os erros de compilação/empacotamento no log da etapa **Compilar e empacotar backend (sem testes)**."
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -280,7 +280,7 @@ jobs:
 
       - name: Rodar testes e verificar cobertura (JaCoCo)
         working-directory: backend
-        run: ./mvnw -B -ntp clean verify jacoco:report
+        run: mvn -B -ntp clean verify jacoco:report
 
       - name: Gerar resumo de cobertura do backend
         if: always()
