@@ -89,11 +89,15 @@
 }
 
 .menu-toggle {
+	display: none;
 	width: auto;
 	margin: 0;
+	padding: 0.55rem 0.75rem;
 	box-shadow: none !important;
 	border-radius: 0.75rem;
 	font-weight: 700;
+	background: var(--primary);
+	color: var(--white);
 }
 
 .admin-main {
@@ -129,13 +133,6 @@
 	&:hover {
 		background: color-mix(in srgb, var(--primary) 10%, transparent);
 	}
-}
-
-.menu-toggle {
-	display: none;
-	padding: 0.55rem 0.75rem;
-	background: var(--primary);
-	color: var(--white);
 }
 
 .header-titles {
@@ -228,7 +225,7 @@
 }
 
 /* Sistema de botões isolado do painel admin (evita vazamento da regra global de button) */
-:host ::ng-deep .admin-shell.admin-shell.admin-shell.admin-shell.admin-shell {
+:host ::ng-deep #admin-shell {
 	select {
 		color-scheme: light;
 		color: var(--primary);
@@ -269,12 +266,19 @@
 
 	button.btn-outline,
 	button.btn-refresh,
-	button.btn-cancel {
-		padding: 0 14px;
+	button.btn-cancel,
+	button.page-btn,
+	button.tool-btn,
+	button.inline-btn {
 		background-color: var(--white);
 		color: var(--primary);
 		border-color: color-mix(in srgb, var(--primary) 28%, transparent);
 		&:hover:not(:disabled) { background-color: var(--secondary); border-color: var(--primary); }
+	}
+
+	button.btn-outline,
+	button.btn-refresh,
+	button.btn-cancel {
 		&:active:not(:disabled) { background-color: var(--secondaryActive); }
 	}
 
@@ -282,10 +286,6 @@
 		height: 36px;
 		padding: 0 12px;
 		font-size: 0.84rem;
-		background-color: var(--white);
-		color: var(--primary);
-		border-color: color-mix(in srgb, var(--primary) 28%, transparent);
-		&:hover:not(:disabled) { background-color: var(--secondary); border-color: var(--primary); }
 	}
 
 	button.btn-danger {
@@ -390,10 +390,7 @@
 		height: 32px;
 		padding: 0 10px;
 		font-size: 0.78rem;
-		background-color: var(--white);
-		color: var(--primary);
 		border-color: color-mix(in srgb, var(--primary) 24%, transparent);
-		&:hover:not(:disabled) { background-color: var(--secondary); border-color: var(--primary); }
 	}
 
 	button.type-card {
