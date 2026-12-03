@@ -155,4 +155,18 @@ describe('ProfileComponent', () => {
 		}
 	});
 
+	it('renders multiplayer shortcut and handles logout action', () => {
+		expect(element.querySelector('.multiplayer-btn')?.getAttribute('routerLink')).toBe('/jogar');
+		const logoutBtn = element.querySelector('.logout-btn') as HTMLButtonElement;
+		expect(logoutBtn).toBeTruthy();
+
+		auth.logout = jest.fn().mockReturnValueOnce(of(undefined));
+		logoutBtn.click();
+		expect(router.navigateByUrl).toHaveBeenCalledWith('/acesso');
+
+		auth.logout.mockReturnValueOnce(throwError(() => ({ error: {} })));
+		component.sair();
+		expect(snack.open).toHaveBeenCalledWith('Erro ao sair da conta', 'Fechar', { duration: 3000 });
+	});
+
 });

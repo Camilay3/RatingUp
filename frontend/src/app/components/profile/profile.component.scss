@@ -104,9 +104,17 @@ section {
 
 		.controls {
 			display: flex;
+			flex-wrap: wrap;
 			gap: 0.5rem;
 
 			button { margin: 0; }
+
+			button.multiplayer-btn {
+				background-color: var(--accent) !important;
+				color: var(--espresso) !important;
+
+				&:hover { background-color: var(--dourado) !important; }
+			}
 		}
 	}
 
@@ -146,6 +154,29 @@ section {
 
 	.hole-left { left: 5%; }
 	.hole-right { right: 5%; }
+
+	button.logout-btn {
+		position: absolute;
+		top: 34px;
+		right: 18px;
+		z-index: 3;
+		width: 36px !important;
+		height: 36px !important;
+		padding: 0 !important;
+		margin: 0 !important;
+		border-radius: 8px !important;
+		background: transparent !important;
+		box-shadow: none !important;
+		color: var(--alert) !important;
+		display: grid;
+		place-items: center;
+		font-size: 1.25rem !important;
+
+		&:hover {
+			background: color-mix(in srgb, var(--alert) 12%, transparent) !important;
+			color: var(--alertHover) !important;
+		}
+	}
 
 	transform: translateY(-120vh) rotate(-82deg);
 	transform-origin: top center;

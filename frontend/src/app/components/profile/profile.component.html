@@ -2,6 +2,16 @@
 	<div class="hole-left"></div>
 	<div class="hole-right"></div>
 
+	<button
+		type="button"
+		class="logout-btn"
+		title="Sair da conta"
+		aria-label="Sair da conta"
+		(click)="sair()"
+	>
+		<i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+	</button>
+
 	<div class="avatar-wrapper" (click)="abrirAvatarModal()" title="Alterar avatar">
 		<img class="foto" [src]="avatarSrc" alt="Foto de perfil" decoding="async">
 		<div class="avatar-overlay">
@@ -30,6 +40,7 @@
 
 		<div class="controls">
 			<button class="small" routerLink="/">Voltar para o início</button>
+			<button class="small multiplayer-btn" routerLink="/jogar">Ir ao multiplayer</button>
 			<button class="outline small" (click)="solicitarSenha()">Alterar senha</button>
 		</div>
 	</div>
