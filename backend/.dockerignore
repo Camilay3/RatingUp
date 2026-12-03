@@ -2,7 +2,6 @@ target/
 target.bak/
 *.bak
 .git/
-.gitignore
 .idea/
 .vscode/
 *.iml
