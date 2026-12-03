@@ -48,11 +48,7 @@
 			<div class="botoes-acao">
 				<button class="buscarPartida" [disabled]="isBusy || matchmakingMode === 'SEARCHING'" (click)="buscarPartida()">
 					<i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-					Buscar partida ·
-					<app-time-control-badge
-						[label]="categoryLabel(effectiveCategory)"
-						[initialSeconds]="selectedControl.initialSeconds"
-						[incrementSeconds]="increment" />
+					Buscar partida
 				</button>
 				<button class="outline criarPartida" [disabled]="isBusy || matchmakingMode === 'SEARCHING'" (click)="criar()">
 					Criar mesa

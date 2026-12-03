@@ -54,16 +54,17 @@
 
     .buscarPartida,
     .criarPartida {
-	    margin: 0;
-	    align-self: flex-start;
-    	min-width: 200px;
-    }
-
-    .buscarPartida {
+      margin: 0;
+      align-self: stretch;
+      min-width: 200px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 0.45rem;
+    }
+
+    .buscarPartida {
+      border: 1px solid var(--primary);
     }
 
     // tipo de partida à esquerda, acréscimo à direita
