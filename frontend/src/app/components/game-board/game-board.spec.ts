@@ -29,6 +29,7 @@ const state = (over: Record<string, any> = {}) => ({
 	blackTimeMs: 600000,
 	myTitle: 'Iniciante',
 	opponentTitle: 'Teórico',
+	legalMoves: { e2: ['e3', 'e4'] },
 	...over,
 });
 
@@ -48,6 +49,8 @@ const event = (over: Record<string, any> = {}) => ({
 	blackRatingChange: null,
 	whiteTimeMs: 601000,
 	blackTimeMs: 600000,
+	capture: false,
+	legalMoves: { e7: ['e6', 'e5'] },
 	...over,
 });
 
@@ -85,6 +88,7 @@ describe('GameBoard', () => {
 	let dialog: { open: jest.Mock };
 	let cdr: { detectChanges: jest.Mock };
 	let notifier: { clear: jest.Mock; init: jest.Mock; checkNewUnlocks: jest.Mock };
+	let chessAudio: { playMoveSound: jest.Mock };
 	let component: GameBoard;
 
 	const config = () => (Chessground as unknown as jest.Mock).mock.calls.at(-1)?.[1];
@@ -114,6 +118,9 @@ describe('GameBoard', () => {
 			init: jest.fn(),
 			checkNewUnlocks: jest.fn().mockResolvedValue(0),
 		};
+		chessAudio = {
+			playMoveSound: jest.fn(),
+		};
 
 		component = new GameBoard(
 			{ snapshot: { paramMap: { get: () => '5' } } } as any,
@@ -126,6 +133,7 @@ describe('GameBoard', () => {
 			{ onDestroy: jest.fn(() => jest.fn()) } as any,
 			new TimeControlService(),
 			notifier as any,
+			chessAudio as any,
 		);
 		component.boardRef = { nativeElement: document.createElement('div') } as any;
 	});
@@ -149,6 +157,9 @@ describe('GameBoard', () => {
 			expect(component.incrementSeconds).toBe(2);
 			expect(config()).toMatchObject({ fen: 'start', orientation: 'white', turnColor: 'white' });
 			expect(config().movable.color).toBe('white');
+			expect(config().movable.free).toBe(false);
+			expect(config().movable.showDests).toBe(true);
+			expect(config().movable.dests.get('e2')).toEqual(['e3', 'e4']);
 			expect(socket.connect).toHaveBeenCalledWith(5, expect.any(Function));
 			expect(cdr.detectChanges).toHaveBeenCalled();
 		});
@@ -160,6 +171,7 @@ describe('GameBoard', () => {
 
 			expect(config().orientation).toBe('black');
 			expect(config().movable.color).toBeUndefined();
+			expect(config().movable.dests.size).toBe(0);
 			expect(component.opponentColor).toBe('white');
 		});
 
@@ -234,7 +246,17 @@ describe('GameBoard', () => {
 
 			expect(component.moves).toEqual([{ from: 'e2', to: 'e4', mine: true }]);
 			expect(component.turn).toBe('BLACK');
+			expect(chessAudio.playMoveSound).toHaveBeenCalledWith({ boardStatus: 'NORMAL', capture: false });
 			expect(cg.set).toHaveBeenCalledWith(expect.objectContaining({ fen: 'fen1', lastMove: ['e2', 'e4'] }));
+		});
+
+		it('plays check/capture sound once per move and forwards next legal dests when it is my turn', () => {
+			events$.next(event({ turn: 'WHITE', boardStatus: 'CHECK', capture: true, legalMoves: { e1: ['e2'] } }));
+
+			expect(chessAudio.playMoveSound).toHaveBeenCalledWith({ boardStatus: 'CHECK', capture: true });
+			const setCall = cg.set.mock.calls.at(-1)?.[0];
+			expect(setCall.check).toBe(true);
+			expect(setCall.movable.dests.get('e1')).toEqual(['e2']);
 		});
 
 		it('marks the opponent moves as not mine', () => {
@@ -246,10 +268,12 @@ describe('GameBoard', () => {
 		it('ignores duplicated or old moves', () => {
 			events$.next(event());
 			cg.set.mockClear();
+			chessAudio.playMoveSound.mockClear();
 			events$.next(event());
 
 			expect(component.moves).toHaveLength(1);
 			expect(cg.set).not.toHaveBeenCalled();
+			expect(chessAudio.playMoveSound).not.toHaveBeenCalled();
 		});
 
 		it('resyncs the state when the game starts', async () => {

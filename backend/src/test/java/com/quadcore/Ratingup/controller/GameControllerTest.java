@@ -29,6 +29,7 @@ import org.springframework.web.method.support.ModelAndViewContainer;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -85,7 +86,8 @@ class GameControllerTest {
                 status == GameStatus.WAITING ? null : "Opponent",
                 600, 0, TimeControlCategory.RAPID,
                 null, null, null, 400, 400, 600_000L, 600_000L, false, null, List.of(),
-                "Iniciante", status == GameStatus.WAITING ? null : "Teórico"
+                "Iniciante", status == GameStatus.WAITING ? null : "Teórico",
+                status == GameStatus.WAITING ? Map.of() : Map.of("e2", List.of("e3", "e4"))
         );
     }
 
@@ -120,7 +122,7 @@ class GameControllerTest {
         GameEventDTO moveEvent = new GameEventDTO(
                 "MOVE", 10L, 1, "e2", "e4", "fen", "BLACK",
                 BoardStatus.NORMAL, GameStatus.IN_PROGRESS, null, null,
-                null, null, 598_000L, 600_000L, null, null
+                null, null, 598_000L, 600_000L, null, null, false, Map.of("e7", List.of("e6", "e5"))
         );
         when(gameService.makeMove(eq(10L), eq(1L), any(GameMoveResquestDTO.class)))
                 .thenReturn(moveEvent)
@@ -156,7 +158,7 @@ class GameControllerTest {
         GameEventDTO resignEvent = new GameEventDTO(
                 "RESIGNED", 10L, 1, null, null, "fen", "BLACK",
                 BoardStatus.NORMAL, GameStatus.FINISHED, GameResult.BLACK_WINS, GameEndReason.RESIGNATION,
-                -15, 15, 598_000L, 600_000L, null, null
+                -15, 15, 598_000L, 600_000L, null, null, false, Map.of()
         );
         when(gameService.resign(10L, 1L)).thenReturn(resignEvent);
 

@@ -24,6 +24,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -178,5 +179,33 @@ class GameServiceTest {
         assertEquals("Estrategista", state.myTitle());
         assertEquals("Pretas", state.opponentNickname());
         assertEquals("Teórico", state.opponentTitle());
+        assertEquals(List.of("e3", "e4"), state.legalMoves().get("e2"));
+    }
+
+    @Test
+    void detectsCaptureAndEnPassantAndComputesNextLegalMoves() {
+        Game normalCaptureGame = inProgressGame(
+                41L,
+                "rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 2",
+                2,
+                600
+        );
+        when(gameRepository.findById(41L)).thenReturn(Optional.of(normalCaptureGame));
+        when(gameMoveRepository.save(any(GameMove.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        GameEventDTO captureEvent = gameService.makeMove(41L, 1L, new GameMoveResquestDTO("e4", "d5", null));
+        assertTrue(captureEvent.capture());
+        assertFalse(captureEvent.legalMoves().isEmpty());
+
+        Game enPassantGame = inProgressGame(
+                42L,
+                "rnbqkbnr/ppp1p1pp/8/3pPp2/8/8/PPPP1PPP/RNBQKBNR w KQkq f6 0 3",
+                4,
+                600
+        );
+        when(gameRepository.findById(42L)).thenReturn(Optional.of(enPassantGame));
+
+        GameEventDTO enPassantEvent = gameService.makeMove(42L, 1L, new GameMoveResquestDTO("e5", "f6", null));
+        assertTrue(enPassantEvent.capture());
     }
 }
