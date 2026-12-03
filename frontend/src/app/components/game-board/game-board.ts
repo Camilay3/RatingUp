@@ -289,6 +289,12 @@ export class GameBoard implements OnInit, OnDestroy {
 			confirmButtonText: 'Desistir',
 			cancelButtonText: 'Continuar jogando',
 			confirmButtonColor: '#cc3434',
+			customClass: {
+				popup: 'resign-confirm-popup',
+				actions: 'resign-confirm-actions',
+				confirmButton: 'resign-confirm-btn',
+				cancelButton: 'resign-cancel-btn',
+			},
 		});
 		if (!isConfirmed) return;
 
