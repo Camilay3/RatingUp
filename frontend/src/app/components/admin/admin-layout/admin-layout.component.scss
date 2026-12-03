@@ -226,3 +226,226 @@
 		display: none;
 	}
 }
+
+/* Sistema de botões isolado do painel admin (evita vazamento da regra global de button) */
+:host ::ng-deep .admin-shell.admin-shell.admin-shell.admin-shell.admin-shell {
+	button:not(.action-btn) {
+		width: fit-content;
+		min-width: 0;
+		height: 38px;
+		margin: 0;
+		padding: 0 14px;
+		border-radius: 0.55rem;
+		font-size: 0.86rem;
+		font-weight: 700;
+		line-height: 1;
+		box-shadow: none !important;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.4rem;
+		white-space: nowrap;
+		border: 1px solid transparent;
+		transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+
+		i, span { color: inherit; }
+		&:disabled { opacity: 0.45; cursor: not-allowed; }
+	}
+
+	button.btn-primary {
+		padding: 0 16px;
+		background-color: var(--primary);
+		color: var(--white);
+		border-color: var(--primary);
+		&:hover:not(:disabled) { background-color: var(--primaryHover); }
+		&:active:not(:disabled) { background-color: var(--primaryActive); }
+	}
+
+	button.btn-outline,
+	button.btn-refresh,
+	button.btn-cancel {
+		padding: 0 14px;
+		background-color: var(--white);
+		color: var(--primary);
+		border-color: color-mix(in srgb, var(--primary) 28%, transparent);
+		&:hover:not(:disabled) { background-color: var(--secondary); border-color: var(--primary); }
+		&:active:not(:disabled) { background-color: var(--secondaryActive); }
+	}
+
+	button.page-btn {
+		height: 36px;
+		padding: 0 12px;
+		font-size: 0.84rem;
+		background-color: var(--white);
+		color: var(--primary);
+		border-color: color-mix(in srgb, var(--primary) 28%, transparent);
+		&:hover:not(:disabled) { background-color: var(--secondary); border-color: var(--primary); }
+	}
+
+	button.btn-danger {
+		padding: 0 14px;
+		background-color: color-mix(in srgb, var(--alert) 8%, var(--white));
+		color: var(--alert);
+		border-color: color-mix(in srgb, var(--alert) 42%, transparent);
+		&:hover:not(:disabled) { background-color: var(--alert); color: var(--white); border-color: var(--alert); }
+	}
+
+	button.icon-danger {
+		width: 36px;
+		height: 36px;
+		padding: 0;
+		flex-shrink: 0;
+		background-color: color-mix(in srgb, var(--alert) 8%, var(--white));
+		color: var(--alert);
+		border-color: color-mix(in srgb, var(--alert) 30%, transparent);
+		&:hover:not(:disabled) { background-color: var(--alert); color: var(--white); border-color: var(--alert); }
+	}
+
+	button.icon-close {
+		width: 34px;
+		height: 34px;
+		padding: 0;
+		background-color: var(--secondary);
+		color: var(--primary);
+		border-color: color-mix(in srgb, var(--primary) 18%, transparent);
+		&:hover:not(:disabled) { background-color: var(--secondaryHover); border-color: var(--primary); }
+	}
+
+	.users-page button.action-btn {
+		width: 34px;
+		height: 34px;
+		min-width: 34px;
+		padding: 0;
+		margin: 0;
+		border-radius: 0.5rem;
+		box-shadow: none !important;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		font-size: 0.85rem;
+		flex-shrink: 0;
+		background-color: var(--secondary);
+		color: var(--primary);
+		border: 1px solid color-mix(in srgb, var(--primary) 18%, transparent);
+		i { color: inherit; }
+		&:hover:not(:disabled) { background-color: var(--primary); color: var(--white); border-color: var(--primary); }
+		&.warning:hover:not(:disabled) { background-color: var(--accent); color: var(--espresso); border-color: var(--accent); }
+		&.danger:hover:not(:disabled) { background-color: var(--alert); color: var(--white); border-color: var(--alert); }
+		&.success:hover:not(:disabled) { background-color: var(--success); color: var(--white); border-color: var(--success); }
+		&:disabled { opacity: 0.35; cursor: not-allowed; }
+	}
+
+	.lessons-page .tabs button {
+		height: 36px;
+		padding: 0 14px;
+		font-size: 0.84rem;
+		border: none;
+		border-radius: 0.45rem;
+		background-color: transparent;
+		color: var(--primary);
+		&:hover:not(.active) { background-color: color-mix(in srgb, var(--primary) 10%, transparent); }
+		&.active { background-color: var(--espresso); color: var(--dourado); }
+	}
+
+	button.correct-toggle {
+		height: 36px;
+		padding: 0 11px;
+		font-size: 0.8rem;
+		flex-shrink: 0;
+		background-color: var(--secondary);
+		color: var(--primary);
+		border-color: color-mix(in srgb, var(--primary) 24%, transparent);
+		&:hover:not(:disabled):not(.active) { background-color: var(--secondaryHover); border-color: var(--primary); }
+		&.active { background-color: var(--success); color: var(--white); border-color: var(--success); }
+		&.active:disabled { opacity: 1; cursor: default; }
+	}
+
+	button.small-btn {
+		height: 36px;
+		padding: 0 12px;
+		font-size: 0.82rem;
+		flex-shrink: 0;
+	}
+
+	.board-editor .mode-pills button {
+		height: 34px;
+		padding: 0 12px;
+		font-size: 0.8rem;
+		background-color: var(--secondary);
+		color: var(--primary);
+		border-color: color-mix(in srgb, var(--primary) 20%, transparent);
+		&.active { background-color: var(--espresso); color: var(--dourado); border-color: var(--espresso); }
+	}
+
+	button.tool-btn,
+	button.inline-btn {
+		height: 32px;
+		padding: 0 10px;
+		font-size: 0.78rem;
+		background-color: var(--white);
+		color: var(--primary);
+		border-color: color-mix(in srgb, var(--primary) 24%, transparent);
+		&:hover:not(:disabled) { background-color: var(--secondary); border-color: var(--primary); }
+	}
+
+	button.type-card {
+		width: 100%;
+		height: auto;
+		padding: 0.75rem;
+		white-space: normal;
+		text-align: left;
+		justify-content: flex-start;
+		align-items: flex-start;
+		background-color: var(--secondary);
+		color: var(--textColor);
+		border: 2px solid transparent;
+		&:hover { background-color: var(--secondaryHover); }
+		&.selected { background-color: var(--white); border-color: var(--accent); }
+	}
+
+	button.quiz-option {
+		width: 100%;
+		height: auto;
+		min-height: 40px;
+		padding: 0.6rem 0.9rem;
+		white-space: normal;
+		text-align: left;
+		justify-content: flex-start;
+		background-color: var(--secondary);
+		color: var(--textColor);
+		border: 2px solid transparent;
+		&:hover:not(:disabled) { background-color: var(--secondaryHover); }
+		&.selected { border-color: var(--primary); background-color: var(--secondaryHover); }
+		&.correct { border-color: var(--success); background-color: color-mix(in srgb, var(--success) 16%, transparent); color: var(--success); }
+		&.wrong { border-color: var(--alert); background-color: color-mix(in srgb, var(--alert) 15%, transparent); color: var(--alert); }
+	}
+
+	app-admin-confirm-dialog {
+		button.btn-danger {
+			background-color: var(--alert);
+			color: var(--white);
+			border-color: var(--alert);
+			&:hover:not(:disabled) { background-color: var(--alertHover); }
+		}
+		button.btn-warning {
+			background-color: var(--accent);
+			color: var(--espresso);
+			border-color: var(--accent);
+			&:hover:not(:disabled) { background-color: var(--dourado); }
+		}
+		button.btn-primary {
+			background-color: var(--success);
+			color: var(--white);
+			border-color: var(--success);
+			&:hover:not(:disabled) { background-color: var(--primary); }
+		}
+	}
+
+	button.menu-toggle {
+		width: 38px;
+		height: 38px;
+		padding: 0;
+		background-color: var(--primary);
+		color: var(--white);
+	}
+}

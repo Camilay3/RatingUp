@@ -19,10 +19,10 @@ $sombra: 0 0.35rem 0.9rem color-mix(in srgb, var(--primary) 9%, transparent);
 .toolbar { padding: 0.85rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem; }
 
 .search-box {
-	flex: 1 1 240px; display: flex; align-items: center; gap: 0.5rem; padding: 0 0.75rem;
+	flex: 1 1 240px; height: 38px; display: flex; align-items: center; gap: 0.5rem; padding: 0 0.75rem;
 	border-radius: 0.55rem; border: 1px solid $borda; background: var(--secondary);
 	i { color: var(--primary); }
-	input { width: 100%; padding: 0.55rem 0; background: transparent; color: var(--textColor); outline: none; }
+	input { width: 100%; height: 100%; padding: 0; background: transparent; color: var(--textColor); outline: none; }
 }
 
 .toolbar button, .state-box button, .action-btn {

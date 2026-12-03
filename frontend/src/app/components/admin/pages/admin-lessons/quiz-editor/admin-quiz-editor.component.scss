@@ -18,14 +18,18 @@ $borda: color-mix(in srgb, var(--primary) 22%, transparent);
 .options-list, .options-block { display: flex; flex-direction: column; gap: 0.6rem; }
 
 .option-row, .add-option-box {
-	display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap;
+	display: flex; align-items: center; gap: 0.55rem; flex-wrap: nowrap;
 	input {
-		flex: 1 1 220px; padding: 0.55rem 0.75rem; border-radius: 0.55rem; border: 1px solid $borda;
+		flex: 1 1 auto; min-width: 220px; height: 36px; padding: 0 0.75rem; border-radius: 0.55rem; border: 1px solid $borda;
 		background: var(--secondary); color: var(--textColor); font-family: var(--font-family); font-size: 0.9rem;
 	}
+	@media (max-width: 720px) { flex-wrap: wrap; }
 }
 
-.add-option-box { padding-top: 0.5rem; border-top: 1px solid $borda; }
+.add-option-box {
+	padding-top: 0.5rem; border-top: 1px solid $borda;
+	input { height: 38px; }
+}
 
 .quiz-create button, .quiz-edit button {
 	width: auto; margin: 0; box-shadow: none !important; border-radius: 0.55rem; font-weight: 700;

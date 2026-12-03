@@ -18,7 +18,7 @@ $borda: color-mix(in srgb, var(--primary) 18%, transparent);
 
 .chapter-picker, .toolbar select { font-family: var(--font-family); color: var(--textColor); }
 .chapter-picker { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.88rem; font-weight: 700; color: var(--primary); }
-.chapter-picker select, .toolbar select { padding: 0.48rem 0.7rem; border-radius: 0.55rem; border: 1px solid $borda; background: var(--secondary); }
+.chapter-picker select, .toolbar select { height: 38px; padding: 0 0.7rem; border-radius: 0.55rem; border: 1px solid $borda; background: var(--secondary); }
 
 .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; }
 .summary-card {
@@ -31,9 +31,9 @@ $borda: color-mix(in srgb, var(--primary) 18%, transparent);
 
 .toolbar { padding: 0.8rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; }
 .search-box {
-	flex: 1 1 240px; display: flex; align-items: center; gap: 0.5rem; padding: 0 0.7rem; border-radius: 0.55rem; border: 1px solid $borda; background: var(--secondary);
+	flex: 1 1 240px; height: 38px; display: flex; align-items: center; gap: 0.5rem; padding: 0 0.7rem; border-radius: 0.55rem; border: 1px solid $borda; background: var(--secondary);
 	i { color: var(--primary); }
-	input { width: 100%; padding: 0.5rem 0; background: transparent; color: var(--textColor); outline: none; }
+	input { width: 100%; height: 100%; padding: 0; background: transparent; color: var(--textColor); outline: none; }
 }
 
 .toolbar button, .state-box button, .action-btn { width: auto; margin: 0; box-shadow: none !important; border-radius: 0.55rem; font-weight: 700; display: inline-flex; align-items: center; gap: 0.4rem; }

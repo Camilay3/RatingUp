@@ -23,15 +23,16 @@ $borda-forte: color-mix(in srgb, var(--primary) 28%, transparent);
 .toolbar { padding: 0.85rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem; }
 
 .toolbar select, .page-size-label select {
-	padding: 0.5rem 0.7rem; border-radius: 0.55rem; border: 1px solid $borda-forte;
+	height: 38px; padding: 0 0.7rem; border-radius: 0.55rem; border: 1px solid $borda-forte;
 	background: var(--secondary); color: var(--textColor); font-family: var(--font-family);
 }
+.page-size-label select { height: 36px; }
 
 .search-box {
-	flex: 1 1 240px; display: flex; align-items: center; gap: 0.5rem; padding: 0 0.75rem;
+	flex: 1 1 240px; height: 38px; display: flex; align-items: center; gap: 0.5rem; padding: 0 0.75rem;
 	border-radius: 0.55rem; border: 1px solid $borda-forte; background: var(--secondary);
 	i { color: var(--primary); }
-	input { width: 100%; padding: 0.55rem 0; background: transparent; color: var(--textColor); outline: none; }
+	input { width: 100%; height: 100%; padding: 0; background: transparent; color: var(--textColor); outline: none; }
 }
 
 .toolbar button, .state-box button, .action-btn, .page-btn {
@@ -84,7 +85,7 @@ table {
 	&.status-inactive { background: color-mix(in srgb, var(--alert) 16%, transparent); color: var(--alert); }
 }
 
-.actions-cell { display: flex; justify-content: flex-end; gap: 0.3rem; }
+.actions-cell { display: flex; justify-content: flex-end; align-items: center; white-space: nowrap; gap: 0.35rem; }
 
 .action-btn {
 	padding: 0.42rem 0.52rem; background: var(--secondary); color: var(--primary);
