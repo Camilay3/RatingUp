@@ -118,3 +118,17 @@ p.status { display: block; }
     }
   }
 }
+
+:host ::ng-deep .chess-board cg-board {
+  square.selected {
+    background-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+  square.move-dest {
+    background: radial-gradient(color-mix(in srgb, var(--espresso) 42%, transparent) 19%, transparent 20%);
+    &:hover { background: color-mix(in srgb, var(--accent) 45%, transparent); }
+  }
+  square.oc.move-dest {
+    background: radial-gradient(transparent 0%, transparent 79%, color-mix(in srgb, var(--espresso) 42%, transparent) 80%);
+    &:hover { background: color-mix(in srgb, var(--accent) 45%, transparent); }
+  }
+}

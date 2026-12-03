@@ -33,4 +33,6 @@ export interface IGameEvent {
 	blackTimeMs: number;
 	affectedSide?: 'WHITE' | 'BLACK' | null;
 	reconnectGraceSeconds?: number | null;
+	capture?: boolean;
+	legalMoves?: Record<string, string[]>;
 }

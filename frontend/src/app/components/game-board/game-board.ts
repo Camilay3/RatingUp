@@ -16,6 +16,7 @@ import { firstValueFrom } from 'rxjs';
 import { GameEndReason, GameResult, IGameEvent } from '../../interfaces/chess/IGameEvent';
 import { IGameState } from '../../interfaces/chess/IGameState';
 import { TimeControlService } from '../../services/chess/time-control.service';
+import { ChessAudioService } from '../../services/chess/chess-audio.service';
 import { GameService } from '../../services/game/game.service';
 import { GameSocketService, SocketConnectionState } from '../../services/game/game-socket.service';
 import { AuthService } from '../../services/user/auth.service';
@@ -84,6 +85,7 @@ export class GameBoard implements OnInit, OnDestroy {
 	myMaterialAdvantage = 0;
 	opponentMaterialAdvantage = 0;
 	showResultModal = false;
+	legalMoves: Record<string, string[]> = {};
 
 	private achievementsChecked = false;
 	private achievementsRetry?: ReturnType<typeof setTimeout>;
@@ -113,6 +115,7 @@ export class GameBoard implements OnInit, OnDestroy {
 		private destroyRef: DestroyRef,
 		private timeControlService: TimeControlService,
 		private notifier: AchievementNotifierService,
+		private chessAudio: ChessAudioService,
 	) {}
 
 	get isMyTurn(): boolean {
@@ -206,10 +209,13 @@ export class GameBoard implements OnInit, OnDestroy {
 				fen: state.fen,
 				orientation: this.myColor,
 				turnColor: this.turn.toLowerCase(),
+				check: this.boardStatus === 'CHECK' || this.boardStatus === 'CHECKMATE',
 				promovable: { enabled: false },
 				movable: {
-					free: true,
+					free: false,
 					color: this.isMyTurn ? this.myColor : undefined,
+					dests: this.toDests(this.legalMoves),
+					showDests: true,
 					events: { after: (orig: string, dest: string) => this.onMove(orig, dest) },
 				},
 			});
@@ -383,6 +389,7 @@ export class GameBoard implements OnInit, OnDestroy {
 		if (e.type === 'RESIGNED' || e.type === 'TIMEOUT' || e.type === 'ABANDONED') {
 			this.clearOpponentDisconnect();
 			this.currentFen = e.fen;
+			this.legalMoves = {};
 			this.setClocks(e.whiteTimeMs, e.blackTimeMs);
 			this.updateMaterialScores(e.fen);
 			this.onFinished(e);
@@ -398,6 +405,7 @@ export class GameBoard implements OnInit, OnDestroy {
 		this.turn = e.turn;
 		this.gameStatus = e.gameStatus;
 		this.boardStatus = e.boardStatus;
+		this.legalMoves = e.legalMoves ?? {};
 		this.setClocks(e.whiteTimeMs, e.blackTimeMs);
 		this.updateMaterialScores(e.fen);
 
@@ -406,6 +414,7 @@ export class GameBoard implements OnInit, OnDestroy {
 			{ from: e.from!, to: e.to!, mine: e.turn !== this.myColor.toUpperCase() },
 		];
 
+		this.chessAudio.playMoveSound({ boardStatus: e.boardStatus, capture: e.capture });
 		if (e.gameStatus === 'FINISHED') this.onFinished(e);
 		else this.startClock();
 		this.refreshBoard(e.fen, [e.from!, e.to!]);
@@ -522,6 +531,7 @@ export class GameBoard implements OnInit, OnDestroy {
 		this.turn = s.turn;
 		this.gameStatus = s.gameStatus;
 		this.boardStatus = s.boardStatus;
+		this.legalMoves = s.legalMoves ?? {};
 		this.opponentNickname = s.opponentNickname;
 		if (s.myTitle) this.myTitle = s.myTitle;
 		this.opponentTitle = s.opponentTitle ?? null;
@@ -611,12 +621,23 @@ export class GameBoard implements OnInit, OnDestroy {
 		this.opponentMaterialAdvantage = Math.max(0, -myBalance);
 	}
 
+	private toDests(moves: Record<string, string[]>): Map<string, string[]> {
+		if (!this.isMyTurn) return new Map();
+		return new Map(Object.entries(moves));
+	}
+
 	private refreshBoard(fen: string, lastMove?: [string, string]) {
 		const config: any = {
 			fen,
 			orientation: this.myColor,
 			turnColor: this.turn.toLowerCase(),
-			movable: { color: this.isMyTurn ? this.myColor : undefined },
+			check: this.boardStatus === 'CHECK' || this.boardStatus === 'CHECKMATE',
+			movable: {
+				free: false,
+				color: this.isMyTurn ? this.myColor : undefined,
+				dests: this.toDests(this.legalMoves),
+				showDests: true,
+			},
 		};
 		if (lastMove) config.lastMove = lastMove;
 

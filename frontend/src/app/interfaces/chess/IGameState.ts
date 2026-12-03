@@ -25,4 +25,5 @@ export interface IGameState {
 	movesPlayed?: string[];
 	myTitle?: string | null;
 	opponentTitle?: string | null;
+	legalMoves?: Record<string, string[]>;
 }
