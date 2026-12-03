@@ -1,6 +1,8 @@
 package com.quadcore.Ratingup.service;
 
 import com.github.bhlangonijr.chesslib.Board;
+import com.github.bhlangonijr.chesslib.Piece;
+import com.github.bhlangonijr.chesslib.PieceType;
 import com.github.bhlangonijr.chesslib.Side;
 import com.github.bhlangonijr.chesslib.move.Move;
 import com.quadcore.Ratingup.dto.game.*;
@@ -22,14 +24,17 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
-import java.util.Arrays;
-import java.util.Map;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -171,6 +176,7 @@ public class GameService {
                 .orElseThrow(() -> new BusinessRuleViolationException(
                         "Movimento inválido", "ILLEGAL_MOVE"));
 
+        boolean capture = isCapture(board, move);
         board.doMove(move);
 
         BoardStatus boardStatus = statusOf(board);
@@ -203,7 +209,9 @@ public class GameService {
             gameRepository.save(game);
         }
 
-        GameEventDTO event = GameMapper.toEvent(game, move, board.getSideToMove(), boardStatus);
+        Map<String, List<String>> nextLegalMoves = legalMovesOf(board, game.getStatus());
+        GameEventDTO event = GameMapper.toEvent(
+                game, move, board.getSideToMove(), boardStatus, capture, nextLegalMoves);
         publishAfterCommit(game.getId(), event);
         return event;
     }
@@ -290,8 +298,37 @@ public class GameService {
         Integer myRating = ratingOf(userId, category);
         Integer opponentRating = opponentId == null ? null : ratingOf(opponentId, category);
 
+        Map<String, List<String>> legalMoves = legalMovesOf(board, game.getStatus());
         return GameMapper.toState(game, board.getSideToMove(), mySide, statusOf(board),
-                opponent, myRating, opponentRating, myTitle, opponentTitle);
+                opponent, myRating, opponentRating, myTitle, opponentTitle, legalMoves);
+    }
+
+    private boolean isCapture(Board board, Move move) {
+        if (board.getPiece(move.getTo()) != Piece.NONE) {
+            return true;
+        }
+        Piece moving = board.getPiece(move.getFrom());
+        return moving != null
+                && moving.getPieceType() == PieceType.PAWN
+                && move.getFrom().getFile() != move.getTo().getFile();
+    }
+
+    private Map<String, List<String>> legalMovesOf(Board board, GameStatus status) {
+        if (status != GameStatus.IN_PROGRESS) {
+            return Map.of();
+        }
+        Map<String, List<String>> grouped = new LinkedHashMap<>();
+        for (Move legal : board.legalMoves()) {
+            String from = legal.getFrom().toString().toLowerCase(Locale.ROOT);
+            String to = legal.getTo().toString().toLowerCase(Locale.ROOT);
+            List<String> targets = grouped.computeIfAbsent(from, k -> new ArrayList<>());
+            if (!targets.contains(to)) {
+                targets.add(to);
+            }
+        }
+        Map<String, List<String>> immutable = new LinkedHashMap<>();
+        grouped.forEach((from, targets) -> immutable.put(from, List.copyOf(targets)));
+        return Map.copyOf(immutable);
     }
 
     private BoardStatus statusOf(Board board) {

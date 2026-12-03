@@ -14,51 +14,54 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 public class GameMapper {
 
     public static final long DEFAULT_RECONNECT_GRACE_SECONDS = 60L;
 
-    public static GameEventDTO toEvent(Game game, Move move, Side turn, BoardStatus boardStatus) {
+    public static GameEventDTO toEvent(Game game, Move move, Side turn, BoardStatus boardStatus,
+                                     boolean capture, Map<String, List<String>> legalMoves) {
         return build("MOVE", game,
                 move.getFrom().toString().toLowerCase(),
                 move.getTo().toString().toLowerCase(),
-                turn, boardStatus, null, null);
+                turn, boardStatus, null, null, capture, legalMoves);
     }
 
     public static GameEventDTO toStartedEvent(Game game) {
-        return build("STARTED", game, null, null, Side.WHITE, BoardStatus.NORMAL, null, null);
+        return build("STARTED", game, null, null, Side.WHITE, BoardStatus.NORMAL, null, null, false, Map.of());
     }
 
     public static GameEventDTO toResignedEvent(Game game, Side turn, BoardStatus boardStatus) {
-        return build("RESIGNED", game, null, null, turn, boardStatus, null, null);
+        return build("RESIGNED", game, null, null, turn, boardStatus, null, null, false, Map.of());
     }
 
     public static GameEventDTO toTimeoutEvent(Game game, Side turn, BoardStatus boardStatus) {
-        return build("TIMEOUT", game, null, null, turn, boardStatus, null, null);
+        return build("TIMEOUT", game, null, null, turn, boardStatus, null, null, false, Map.of());
     }
 
     public static GameEventDTO toPlayerDisconnectedEvent(Game game, Side disconnectedSide, Side turn,
                                                            BoardStatus boardStatus, long graceSeconds) {
         return build("PLAYER_DISCONNECTED", game, null, null, turn, boardStatus,
-                disconnectedSide.name(), graceSeconds);
+                disconnectedSide.name(), graceSeconds, false, Map.of());
     }
 
     public static GameEventDTO toPlayerReconnectedEvent(Game game, Side reconnectedSide, Side turn,
                                                           BoardStatus boardStatus) {
         return build("PLAYER_RECONNECTED", game, null, null, turn, boardStatus,
-                reconnectedSide.name(), null);
+                reconnectedSide.name(), null, false, Map.of());
     }
 
     public static GameEventDTO toAbandonedEvent(Game game, Side abandonedSide, Side turn,
                                                 BoardStatus boardStatus) {
         return build("ABANDONED", game, null, null, turn, boardStatus,
-                abandonedSide == null ? null : abandonedSide.name(), null);
+                abandonedSide == null ? null : abandonedSide.name(), null, false, Map.of());
     }
 
     private static GameEventDTO build(String type, Game game, String from, String to,
                                       Side turn, BoardStatus boardStatus,
-                                      String affectedSide, Long reconnectGraceSeconds) {
+                                      String affectedSide, Long reconnectGraceSeconds,
+                                      boolean capture, Map<String, List<String>> legalMoves) {
         LocalDateTime now = LocalDateTime.now();
         return new GameEventDTO(
                 type,
@@ -77,13 +80,16 @@ public class GameMapper {
                 game.remainingMs(Side.WHITE, now),
                 game.remainingMs(Side.BLACK, now),
                 affectedSide,
-                reconnectGraceSeconds);
+                reconnectGraceSeconds,
+                capture,
+                legalMoves == null ? Map.of() : legalMoves);
     }
 
     public static GameStateDTO toState(Game game, Side turn, Side myColor,
                                        BoardStatus boardStatus, String opponentNickname,
                                        Integer myRating, Integer opponentRating,
-                                       String myTitle, String opponentTitle) {
+                                       String myTitle, String opponentTitle,
+                                       Map<String, List<String>> legalMoves) {
         Integer myChange = myColor == Side.WHITE ? game.getWhiteRatingChange() : game.getBlackRatingChange();
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime opponentDisconnectedAt = myColor == Side.WHITE
@@ -108,7 +114,8 @@ public class GameMapper {
                 game.getResult(), game.getEndReason(), myChange,
                 myRating, opponentRating,
                 game.remainingMs(Side.WHITE, now), game.remainingMs(Side.BLACK, now),
-                opponentDisconnected, remainingGraceSeconds, moves, myTitle, opponentTitle);
+                opponentDisconnected, remainingGraceSeconds, moves, myTitle, opponentTitle,
+                legalMoves == null ? Map.of() : legalMoves);
     }
 
     public static GameMoveResponseDTO toMoveDTO(GameMove move) {

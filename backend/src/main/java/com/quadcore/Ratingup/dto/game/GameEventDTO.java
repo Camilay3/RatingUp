@@ -5,6 +5,9 @@ import com.quadcore.Ratingup.enums.GameEndReason;
 import com.quadcore.Ratingup.enums.GameResult;
 import com.quadcore.Ratingup.enums.GameStatus;
 
+import java.util.List;
+import java.util.Map;
+
 public record GameEventDTO(
         String type,
         Long gameId,
@@ -22,6 +25,8 @@ public record GameEventDTO(
         long whiteTimeMs,
         long blackTimeMs,
         String affectedSide,
-        Long reconnectGraceSeconds
+        Long reconnectGraceSeconds,
+        boolean capture,
+        Map<String, List<String>> legalMoves
 ) {
 }
