@@ -56,15 +56,21 @@
     }
   }
 
-  &__close {
-    width: 100%;
-    padding: 10px;
+  button.unlocked__close {
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 10px 16px !important;
     border: 0;
-    border-radius: 10px;
+    border-radius: 10px !important;
     font-weight: 700;
     cursor: pointer;
-    background: var(--accent);
-    color: var(--espresso);
+    background: var(--accent) !important;
+    color: var(--espresso) !important;
+    box-shadow: none !important;
+
+    &:hover {
+      background: var(--dourado) !important;
+    }
   }
 }
 
