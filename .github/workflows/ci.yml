@@ -98,7 +98,23 @@ jobs:
 
       - name: Rodar Checkstyle e SpotBugs
         working-directory: backend
-        run: mvn -B compile checkstyle:check spotbugs:check
+        shell: bash
+        run: |
+          set -o pipefail
+          log=$(mktemp)
+          for attempt in 1 2 3; do
+            extra=""
+            [ "$attempt" -gt 1 ] && extra="-U"
+            if mvn -B -ntp -Daether.connector.basic.threads=2 $extra compile org.apache.maven.plugins:maven-checkstyle-plugin:3.6.0:check com.github.spotbugs:spotbugs-maven-plugin:4.8.6.6:check 2>&1 | tee "$log"; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ] && grep -qE "429|Too Many Requests|Could not transfer" "$log"; then
+              find ~/.m2/repository -name "*.lastUpdated" -delete 2>/dev/null || true
+              sleep $((15 * attempt))
+              continue
+            fi
+            exit 1
+          done
 
   backend-build:
     name: Backend — Build independente
@@ -117,7 +133,23 @@ jobs:
 
       - name: Compilar e empacotar backend (sem testes)
         working-directory: backend
-        run: mvn -B -ntp clean package -DskipTests
+        shell: bash
+        run: |
+          set -o pipefail
+          log=$(mktemp)
+          for attempt in 1 2 3; do
+            extra=""
+            [ "$attempt" -gt 1 ] && extra="-U"
+            if mvn -B -ntp -Daether.connector.basic.threads=2 $extra clean package -DskipTests 2>&1 | tee "$log"; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ] && grep -qE "429|Too Many Requests|Could not transfer" "$log"; then
+              find ~/.m2/repository -name "*.lastUpdated" -delete 2>/dev/null || true
+              sleep $((15 * attempt))
+              continue
+            fi
+            exit 1
+          done
 
       - name: Verificar artefato gerado
         working-directory: backend
@@ -280,7 +312,23 @@ jobs:
 
       - name: Rodar testes e verificar cobertura (JaCoCo)
         working-directory: backend
-        run: mvn -B -ntp clean verify jacoco:report
+        shell: bash
+        run: |
+          set -o pipefail
+          log=$(mktemp)
+          for attempt in 1 2 3; do
+            extra=""
+            [ "$attempt" -gt 1 ] && extra="-U"
+            if mvn -B -ntp -Daether.connector.basic.threads=2 $extra clean verify 2>&1 | tee "$log"; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ] && grep -qE "429|Too Many Requests|Could not transfer" "$log"; then
+              find ~/.m2/repository -name "*.lastUpdated" -delete 2>/dev/null || true
+              sleep $((15 * attempt))
+              continue
+            fi
+            exit 1
+          done
 
       - name: Gerar resumo de cobertura do backend
         if: always()
